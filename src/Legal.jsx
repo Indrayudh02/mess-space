@@ -1,0 +1,65 @@
+import { useState } from 'react'
+import { supabase } from './supabase'
+import NewPassword from './NewPassword.jsx'
+
+const CONTACT = 'deyindrayudh2@gmail.com'
+const UPDATED = '26 December 2026'
+
+export const PAGES = {
+  'Terms & Conditions': [
+    ['Using Mess Space', 'Mess Space helps a shared mess record meals, duties and expenses. By creating an account you accept these terms.'],
+    ['Your account', 'Give a real email, keep your password private and join only a mess you belong to.'],
+    ['Entries and money', 'Members are responsible for what they enter. The admin and monthly manager approve and correct entries. Mess Space does not receive, hold or transfer money: payments happen directly in your UPI app. Check balances before paying.'],
+    ['Fair use', 'Do not try to access another mess, tamper with records or disrupt the service.'],
+    ['No guarantee', 'The app is provided as it is, without warranty. It may have errors or be unavailable, so keep your own record of important payments.'],
+    ['Changes', 'These terms may change. Continuing to use the app means you accept the updated terms.'],
+  ],
+  'Privacy Policy': [
+    ['What is stored', 'Your email, name, meals, guest meals, duties, away dates, expenses, deposits and any UPI transaction ID you type.'],
+    ['Who can see it', 'Members of your mess can see the mess records. The operator of the app can access the database to run and fix it.'],
+    ['Payment QR', 'The uploaded QR image is reachable by anyone who has its link.'],
+    ['Services used', 'Supabase stores the data (Mumbai region), Cloudflare hosts the app and Gmail sends password reset emails.'],
+    ['On your device', 'Your login and which notifications you have seen are saved in the browser. There are no ads or tracking tools added by us.'],
+    ['Your choices', `To correct or delete your data, ask your mess admin or write to ${CONTACT}.`],
+  ],
+  'Help & FAQ': [
+    ['Why can’t I change my meal?', 'The cut-off time has passed.'],
+    ['Why can’t I add bazar?', 'Only the person with the bazar turn can, and only for today. The manager must approve it before it counts.'],
+    ['How is the meal rate worked out?', 'Approved bazar spending, minus guest meal charges, divided by all members’ meals.'],
+    ['Going home for a few days?', 'Use “Going away?” on the Meals tab.'],
+  ],
+  About: [
+    ['Mess Space', 'Version 1.0. Built by Indrayudh Dey for Basonto Bilap.'],
+    ['Contact', CONTACT],
+  ],
+}
+
+export function Doc({ title, onBack }) {
+  return (
+    <section>
+      {onBack && <button type="button" className="link" onClick={onBack}>‹ Back</button>}
+      <h1>{title}</h1>
+      <p className="muted">Last updated {UPDATED}</p>
+      {PAGES[title].map(([head, body]) => (
+        <article key={head}><h2>{head}</h2><p>{body}</p></article>
+      ))}
+    </section>
+  )
+}
+
+export default function Info() {
+  const [page, setPage] = useState('')
+  const [saved, setSaved] = useState(false)
+  if (page === 'password') return saved
+    ? <p className="good">Password changed.</p>
+    : <NewPassword onDone={() => setSaved(true)} />
+  if (page) return <Doc title={page} onBack={() => setPage('')} />
+  return (
+    <section>
+      <h1>Help and legal</h1>
+      {Object.keys(PAGES).map((t) => <button className="item" key={t} onClick={() => setPage(t)}>{t}</button>)}
+      <button className="item" onClick={() => { setSaved(false); setPage('password') }}>Change password</button>
+      <button className="item" onClick={() => supabase.auth.signOut({ scope: 'global' })}>Log out from all devices</button>
+    </section>
+  )
+}
