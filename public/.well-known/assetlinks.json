@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.messspace.twa",
+      "sha256_cert_fingerprints": [
+        "42:14:89:DE:62:8B:F4:87:AC:5E:F1:36:73:CD:1E:ED:E0:01:6F:0E:C8:D8:56:0D:D5:CB:A8:81:F8:95:03:FD"
+      ]
+    }
+  }
+]
