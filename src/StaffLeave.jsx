@@ -50,12 +50,15 @@ export default function StaffLeave({ me, isManager }) {
           <label>Date <input type="date" value={date}
             onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
           {STAFF.map((s) => (
-            <label key={s} className="tick">{s}
-              <select value={marked[s] ?? ''} disabled={busy} onChange={(e) => mark(s, e.target.value)}>
-                <option value="">Working</option>
-                {Object.entries(SHIFTS).map(([v, t]) => <option key={v} value={v}>Off: {t}</option>)}
-              </select>
-            </label>
+            <div key={s} className="shift">
+              <b className="cap">{s}</b>
+              <div>
+                {[['', 'Working'], ...Object.entries(SHIFTS)].map(([v, t]) => (
+                  <button key={v} type="button" disabled={busy}
+                    className={(marked[s] ?? '') === v ? 'on' : ''} onClick={() => mark(s, v)}>{t}</button>
+                ))}
+              </div>
+            </div>
           ))}
         </>
       )}
@@ -66,8 +69,8 @@ export default function StaffLeave({ me, isManager }) {
         const count = mine.reduce((n, r) => n + (r.shift === 'day' ? 1 : 0.5), 0)
         const days = mine.map((r) => Number(r.leave_date.slice(8)) + (r.shift === 'day' ? '' : ` ${r.shift}`))
         return (
-          <p key={s} className="cap">
-            {s}: <b>{count} day(s)</b>{days.length > 0 && ` (${days.join(', ')})`}
+          <p key={s}>
+            <span className="cap">{s}</span>: <b>{count} {count === 1 ? 'day' : 'days'} off</b>{days.length > 0 && ` (${days.join(', ')})`}
           </p>
         )
       })}

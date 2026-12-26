@@ -43,6 +43,10 @@ export default function App() {
 
 function Shell({ userId }) {
   const [me, setMe] = useState(undefined)
+  const [email, setEmail] = useState('')
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? ''))
+  }, [])
   const [tab, setTab] = useState('Home')
   const [error, setError] = useState('')
 
@@ -91,6 +95,7 @@ function Shell({ userId }) {
       {tab === 'More' ? (
         <section>
           <h1>More</h1>
+          <p className="muted">Signed in as {email}</p>
           <button className="item" onClick={() => go('Hisab')}>Monthly hisab</button>
           <button className="item" onClick={() => go('Members')}>Members</button>
           {me.is_admin && <button className="item" onClick={() => go('Settings')}>Settings</button>}

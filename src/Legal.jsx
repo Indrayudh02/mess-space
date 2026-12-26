@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import NewPassword from './NewPassword.jsx'
 
@@ -48,17 +48,29 @@ export function Doc({ title, onBack }) {
 }
 
 export default function Info() {
-  const [page, setPage] = useState('')
+  const [page, setPage] = useState(() => window.history.state?.page ?? '')
+
+  useEffect(() => {
+    const back = (e) => setPage(e.state?.page ?? '')
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [])
+
+  const open = (p) => {
+    window.history.pushState({ tab: 'Info', page: p }, '')
+    setPage(p)
+    window.scrollTo(0, 0)
+  }
   const [saved, setSaved] = useState(false)
   if (page === 'password') return saved
     ? <p className="good">Password changed.</p>
     : <NewPassword onDone={() => setSaved(true)} />
-  if (page) return <Doc title={page} onBack={() => setPage('')} />
+  if (page) return <Doc title={page} />
   return (
     <section>
       <h1>Help and legal</h1>
-      {Object.keys(PAGES).map((t) => <button className="item" key={t} onClick={() => setPage(t)}>{t}</button>)}
-      <button className="item" onClick={() => { setSaved(false); setPage('password') }}>Change password</button>
+      {Object.keys(PAGES).map((t) => <button className="item" key={t} onClick={() => open(t)}>{t}</button>)}
+      <button className="item" onClick={() => { setSaved(false); open('password') }}>Change password</button>
       <button className="item" onClick={() => supabase.auth.signOut({ scope: 'global' })}>Log out from all devices</button>
     </section>
   )

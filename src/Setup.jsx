@@ -1,14 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { ask } from './ui'
 
 export default function Setup({ onDone }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [email, setEmail] = useState('')
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? ''))
+  }, [])
 
   async function run(e, fn, args) {
     e.preventDefault()
+    const values = args(new FormData(e.target))
+    if (fn === 'create_mess' && !await ask(
+      'This creates a new, empty mess. If your mess already exists, log out and use the email you joined with.',
+      'Create new mess')) return
     setBusy(true)
-    const { error } = await supabase.rpc(fn, args(new FormData(e.target)))
+    const { error } = await supabase.rpc(fn, values)
     setBusy(false)
     if (error) setError(error.message)
     else onDone()
@@ -16,6 +26,7 @@ export default function Setup({ onDone }) {
 
   return (
     <>
+      <p className="muted">Signed in as <b>{email}</b>. Already in a mess? Log out and use the email you joined with.</p>
       <form onSubmit={(e) => run(e, 'join_mess', (f) => ({ invite: f.get('code') }))}>
         <h2>Join your mess</h2>
         <input name="code" placeholder="Invite code" required />

@@ -18,7 +18,7 @@ header .bell, header .avatar { width: 2.6rem; height: 2.6rem; border-radius: 50%
 header .bell { background: var(--soft); color: var(--dark); }
 header .avatar { background: var(--dark); color: #fff; font-weight: 700; font-size: .9rem; }
 form { display: grid; gap: .6rem; margin-bottom: 1.5rem; }
-form > button, section > button:not(.item) { background: var(--dark); border-color: var(--dark); color: #fff; font-weight: 600; }
+form > button, section > button:not(.item, .link) { background: var(--dark); border-color: var(--dark); color: #fff; font-weight: 600; }
 form > button.link { background: none; border: 0; color: var(--dark); font-weight: 400; }
 section > button { margin-bottom: 1rem; }
 article { background: #fff; border-radius: 1rem; padding: 1rem; margin-bottom: .75rem; box-shadow: 0 1px 3px #2a4d3c14; }
@@ -75,3 +75,7 @@ section { animation: enter .18s ease-out; }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { section { animation: none; } }
 .offline { background: #fff3cd; color: #6b4e00; border-radius: .8rem; padding: .55rem .8rem; margin: 0 0 .6rem; font-size: .9rem; }
+
+.shift { margin: .6rem 0; } .shift div { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; margin-top: .3rem; } .shift button { padding: .5rem 0; font-size: .82rem; }
+.shift button.on:disabled, .shift button.on { opacity: 1; }
+@media (pointer: coarse) { html { scrollbar-width: none; } ::-webkit-scrollbar { display: none; } }

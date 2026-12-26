@@ -44,7 +44,7 @@ export default function Away({ me, onChange }) {
       {error && <p className="error">{error}</p>}
       <form onSubmit={submit}>
         <label>From <input name="from" type="date" min={today} defaultValue={today} required /></label>
-        <label>To (last day away) <input name="to" type="date" min={today} required /></label>
+        <label>To (last day away) <input name="to" type="date" min={today} defaultValue={today} required /></label>
         <button disabled={busy}>Mark me away</button>
       </form>
       {list.map((a) => (
