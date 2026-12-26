@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -12,7 +13,12 @@ export default defineConfig(({ command, mode }) => {
     define: { __BUILD__: JSON.stringify(build) },
     plugins: [react(), {
       name: 'version-file',
-      generateBundle() {
+      generateBundle(_, bundle) {
+        const files = ['/', '/manifest.webmanifest', '/icon-192.png', ...Object.keys(bundle)
+          .filter((f) => f !== 'index.html').map((f) => '/' + f)]
+        const sw = readFileSync('src/sw.template.js', 'utf8')
+          .replace('__FILES__', JSON.stringify(files)).replace('__VERSION__', build)
+        this.emitFile({ type: 'asset', fileName: 'sw.js', source: sw })
         this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build }) })
       },
     }],

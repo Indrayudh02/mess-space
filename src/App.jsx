@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase, openedFromReset } from './supabase'
+import { supabase, openedFromReset, savedSession } from './supabase'
+import { clearSaved } from './offline'
+import OfflineBar from './OfflineBar.jsx'
 import NewPassword from './NewPassword.jsx'
 import Auth from './Auth.jsx'
 import Setup from './Setup.jsx'
@@ -22,10 +24,13 @@ export default function App() {
   const [resetting, setResetting] = useState(openedFromReset)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    // offline, a token refresh cannot succeed, so open with the saved login
+    if (!navigator.onLine && savedSession()) setSession(savedSession())
+    else supabase.auth.getSession().then(({ data }) => setSession(data.session))
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === 'PASSWORD_RECOVERY') setResetting(true)
-      setSession(s)
+      if (event === 'SIGNED_OUT') clearSaved()
+      setSession(s ?? (!navigator.onLine ? savedSession() : null))
     })
     return () => data.subscription.unsubscribe()
   }, [])
@@ -82,6 +87,7 @@ function Shell({ userId }) {
         <Notify me={me} />
         <button className="avatar" aria-label="More" onClick={() => go('More')}>{initials}</button>
       </header>
+      <OfflineBar me={me} />
       {tab === 'More' ? (
         <section>
           <h1>More</h1>

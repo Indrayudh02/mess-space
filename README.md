@@ -34,6 +34,8 @@ Free and open source.
 3. Create your mess, or join one with an invite code.
 4. The admin adds members (up to 10) and shares their codes.
 
+Works offline for viewing saved data and adding bazar, which is sent when you reconnect.
+
 Notifications only work while the app is open or in the background.
 
 ## Host your own copy

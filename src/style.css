@@ -63,3 +63,15 @@ label.file:focus-within { outline: 2px solid var(--dark); }
 .more .actions { margin-top: .5rem; }
 button.danger { color: #b3261e; border-color: #e8b4b0; }
 .update { display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: var(--soft); border-radius: .8rem; padding: .6rem .9rem; margin-bottom: .75rem; } .update button { background: var(--dark); color: #fff; }
+
+/* behave like an app, not a web page */
+html { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+body { overscroll-behavior: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; padding-top: 0; }
+input, code { -webkit-user-select: text; user-select: text; }
+header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: calc(.75rem + env(safe-area-inset-top)) 0 .6rem; margin-bottom: .6rem; }
+button { transition: transform .08s, filter .08s; }
+button:active:not(:disabled) { transform: scale(.97); filter: brightness(.94); }
+section { animation: enter .18s ease-out; }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { section { animation: none; } }
+.offline { background: #fff3cd; color: #6b4e00; border-radius: .8rem; padding: .55rem .8rem; margin: 0 0 .6rem; font-size: .9rem; }

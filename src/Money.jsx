@@ -5,6 +5,7 @@ import { indiaDate } from './dates'
 import { range, rupees, thisMonth } from './money'
 import PayQr from './PayQr.jsx'
 import History from './History.jsx'
+import { queueBazar } from './offline'
 import { ShoppingBasket, Zap, Droplet, Receipt, Wheat } from 'lucide-react'
 import MonthPicker from './MonthPicker.jsx'
 
@@ -50,7 +51,11 @@ export default function Money({ me }) {
       isManager: me.is_admin || mo.data?.manager_id === me.id })
   }, [me, month, start, end])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+    window.addEventListener('outbox-sent', load)
+    return () => window.removeEventListener('outbox-sent', load)
+  }, [load])
 
   async function run(action) {
     setBusy(true)
@@ -69,12 +74,20 @@ export default function Money({ me }) {
     const shares = type === 'bazar' ? [] : f.getAll('share')
     if (type !== 'bazar' && shares.length === 0) return setError('Choose who shares this')
     const everyone = shares.length === form.querySelectorAll('[name=share]').length
+    const row = {
+      id: crypto.randomUUID(), mess_id: me.mess_id, created_by: me.id, kind: type,
+      spent_on: f.get('date'), amount: f.get('amount'),
+      note: f.get('note') || null, paid_by: f.get('paid_by') || null,
+    }
+    if (!navigator.onLine) {
+      if (type !== 'bazar') return setError('Only bazar can be added while offline')
+      queueBazar(row)
+      form.reset()
+      setError('')
+      return setAdding(false)
+    }
     const ok = await run(async () => {
-      const res = await supabase.from('expenses').insert({
-        mess_id: me.mess_id, created_by: me.id, kind: type,
-        spent_on: f.get('date'), amount: f.get('amount'),
-        note: f.get('note') || null, paid_by: f.get('paid_by') || null,
-      }).select().single()
+      const res = await supabase.from('expenses').insert(row).select().single()
       if (res.error || type === 'bazar' || everyone) return res
       const extra = await supabase.from('expense_shares').insert(
         shares.map((id) => ({ mess_id: me.mess_id, expense_id: res.data.id, member_id: id })))
