@@ -1,0 +1,34 @@
+# Publishes a GitHub release whenever the version in package.json is new.
+# The Android app loads the live site, so the same APK is carried forward.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the release
+        run: |
+          version=$(jq -r .version package.json)
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already released"
+            exit 0
+          fi
+          gh release download --pattern mess-space.apk
+          gh release create "v$version" mess-space.apk --target "$GITHUB_SHA" \
+            --title "Mess Space $version" --latest --generate-notes \
+            --notes "Android app: download mess-space.apk below. If you already have it installed, it updates itself: open More and tap Check for updates."
