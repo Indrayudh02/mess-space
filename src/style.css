@@ -62,3 +62,4 @@ label.file:focus-within { outline: 2px solid var(--dark); }
 .more { padding: 0 .9rem .9rem 4.05rem; font-size: .9rem; color: var(--muted); } .more p { margin: .2rem 0; }
 .more .actions { margin-top: .5rem; }
 button.danger { color: #b3261e; border-color: #e8b4b0; }
+.update { display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: var(--soft); border-radius: .8rem; padding: .6rem .9rem; margin-bottom: .75rem; } .update button { background: var(--dark); color: #fff; }

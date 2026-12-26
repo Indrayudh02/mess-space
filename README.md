@@ -1,25 +1,59 @@
+<div align="center">
+<img src="public/icon-192.png" width="96" alt="Mess Space icon">
+
 # Mess Space
 
-A web app for running a shared mess: meals with cut-off times, guest meals, duty turns,
-bazar and expense approval, deposits, monthly hisab, cook and maid leave, and a payment QR.
+**Your mess, organised.** Meals, duties, bazar and hisab in one place.
 
-Built with React, Vite and Supabase. Installable from the browser on a phone.
+Free and open source.
 
-## Run your own copy
+[**Open the app**](https://basonto-bilap.indrayudh1105.workers.dev) ·
+[**Download for Android**](https://github.com/Indrayudh02/mess-space/releases/latest/download/mess-space.apk)
+</div>
 
-1. Create a free Supabase project.
-2. Run the files in `supabase/migrations` in the SQL Editor, one at a time, in name order.
-3. In Authentication > Sign In / Providers > Email, turn **Confirm email** off
-   (people join a mess with invite codes).
-4. For password reset, set up custom SMTP and put your app's address in
-   Authentication > URL Configuration.
-5. Copy `.env.example` to `.env` and fill in your project URL and publishable key.
-   Never put a secret or service_role key there.
-6. `npm install`, then `npm run dev`. For hosting, `npm run build` and upload `dist`.
+<p align="center">
+<img src="docs/home.png" width="30%" alt="Home screen">
+<img src="docs/duties.png" width="30%" alt="Duty turns">
+<img src="docs/money.png" width="30%" alt="Expense history">
+</p>
+<p align="center"><sub>Screenshots use made-up names and amounts.</sub></p>
 
-Before using it for others, change the contact, name and legal text in `src/Legal.jsx`.
+## No more month-end arguments
 
-## Known limits
+- **Meals:** switch lunch or dinner off before the cut-off, add guests, or mark yourself away.
+- **Duties:** shuffled turns for cooking, bazar and garbage, with turn swapping.
+- **Money:** bazar entries with manager approval, shared bills, deposits and a payment QR.
+- **Hisab:** meal rate and each person's dues, carried into the next month.
+- **Staff leave:** note when the cook or maid is off, by shift.
+- **Phone friendly:** install it like any app. New versions show an **Update** button.
 
-- Notifications only work while the app is open or in the background.
-- At most 10 members per mess.
+## Start using it
+
+1. Open the app or install the Android APK.
+2. Create an account.
+3. Create your mess, or join one with an invite code.
+4. The admin adds members (up to 10) and shares their codes.
+
+Notifications only work while the app is open or in the background.
+
+## Host your own copy
+
+Built with React, Vite, Supabase and Cloudflare.
+
+1. Create a free Supabase project and run the files in `supabase/migrations`
+   in the SQL Editor, one at a time, in name order.
+2. Turn **Confirm email** off (Authentication > Sign In / Providers > Email).
+3. For password reset, set up custom SMTP and your Site URL.
+4. Copy `.env.example` to `.env` and add your project URL and **publishable** key.
+5. `npm install`, then `npm run dev`. `npm run build` creates `dist`.
+
+Before others use your copy, change the contact and legal text in `src/Legal.jsx`
+and the app name in `wrangler.jsonc`.
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+## Licence
+
+[MIT](LICENSE)
