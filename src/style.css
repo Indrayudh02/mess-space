@@ -79,3 +79,4 @@ section { animation: enter .18s ease-out; }
 .shift { margin: .6rem 0; } .shift div { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; margin-top: .3rem; } .shift button { padding: .5rem 0; font-size: .82rem; }
 .shift button.on:disabled, .shift button.on { opacity: 1; }
 @media (pointer: coarse) { html { scrollbar-width: none; } ::-webkit-scrollbar { display: none; } }
+.version span small { display: block; } .version p { margin: .3rem 0 0; }

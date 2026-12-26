@@ -29,7 +29,7 @@ export const PAGES = {
     ['Going home for a few days?', 'Use “Going away?” on the Meals tab.'],
   ],
   About: [
-    ['Mess Space', 'Version 1.0. Built by Indrayudh Dey for Basonto Bilap.'],
+    ['Mess Space', 'Built by Indrayudh Dey for Basonto Bilap.'],
     ['Contact', CONTACT],
   ],
 }

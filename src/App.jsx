@@ -9,6 +9,7 @@ import Meals from './Meals.jsx'
 import Members from './Members.jsx'
 import Settings from './Settings.jsx'
 import Info from './Legal.jsx'
+import AppVersion from './AppVersion.jsx'
 import Money from './Money.jsx'
 import Hisab from './Hisab.jsx'
 import Duties from './Duties.jsx'
@@ -101,6 +102,7 @@ function Shell({ userId }) {
           {me.is_admin && <button className="item" onClick={() => go('Settings')}>Settings</button>}
           <button className="item" onClick={() => go('Info')}>Help, terms and account</button>
           <button className="item" onClick={() => supabase.auth.signOut()}>Log out</button>
+          <AppVersion />
         </section>
       ) : (
         <>
