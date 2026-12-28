@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { indiaDate, isPast } from './dates'
 import Away from './Away.jsx'
 import { t } from './i18n'
+import Plate from './Plate.jsx'
 
 const SLOTS = ['lunch', 'dinner']
 
@@ -73,13 +74,8 @@ export default function Meals({ me }) {
           <article key={slot}>
             <h2>{t(slot === 'lunch' ? 'Lunch' : 'Dinner')}: {t('{n} meals', { n: eating.length + guests })}</h2>
             <small>{passed ? t('Cut-off passed') : t('Change before {time}', { time: cutoff.slice(0, 5) })}</small>
-            <div className="row">
-              <span>{t('My meal')}</span>
-              <button className={mine.is_on ? 'on' : ''} disabled={locked}
-                onClick={() => save(slot, { is_on: !mine.is_on })}>
-                {mine.is_on ? t('ON') : t('OFF')}
-              </button>
-            </div>
+            <Plate on={mine.is_on} disabled={locked} label={t('My meal')}
+              onClick={() => save(slot, { is_on: !mine.is_on })} />
             <div className="row">
               <span>{t('My guests (₹{rate} each)', { rate: Number(me.messes.guest_rate) })}</span>
               <button disabled={locked || mine.guests === 0}

@@ -7,6 +7,7 @@ import { indiaDate } from './dates'
 import { t } from './i18n'
 import { summary, downloadPdf, monthName } from './report'
 import MonthPicker from './MonthPicker.jsx'
+import Wrapped from './Wrapped.jsx'
 
 export default function Hisab({ me }) {
   const [month, setMonth] = useState(thisMonth())
@@ -14,6 +15,7 @@ export default function Hisab({ me }) {
   const [version, setVersion] = useState(0)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [wrapped, setWrapped] = useState(false)
 
   useEffect(() => {
     let stale = false
@@ -91,6 +93,8 @@ export default function Hisab({ me }) {
             <p className="offline"><Lock size={14} /> {t('Closed on {date}. Entries are locked.',
               { date: niceDate(indiaDate(0, current.closed.closed_at)) })}</p>
           )}
+          <button className="wrap-open" onClick={() => setWrapped(true)}>🎁 {t('Month Wrapped')}</button>
+          {wrapped && <Wrapped me={me} month={month} rows={current.data} onClose={() => setWrapped(false)} />}
           <p>{t('Meal rate so far')}: <b>{rupees(rows[0].meal_rate)}</b></p>
           <div className="pair tools">
             <button onClick={share}><Share2 size={16} /> {t('Share to Arattai')}</button>

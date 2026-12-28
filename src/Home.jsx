@@ -5,6 +5,7 @@ import { niceDate } from './ui'
 import { indiaDate, isPast } from './dates'
 import { range, rupees, thisMonth } from './money'
 import { t } from './i18n'
+import Plate from './Plate.jsx'
 
 const DUTIES = [['cooking', ChefHat], ['bazar', ShoppingBasket], ['garbage', Trash2]]
 const ICONS = { bazar: ShoppingBasket, electricity: Zap, water: Droplet, establishment: Wheat, salary: ChefHat, other: Receipt }
@@ -12,6 +13,19 @@ const ICONS = { bazar: ShoppingBasket, electricity: Zap, water: Droplet, establi
 function greeting() {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date()))
   return t(hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening')
+}
+
+const NUDGE = {
+  cooking: 'Rannaghor is yours today, chef!',
+  bazar: 'Aaj bazar e jabe? The bag is waiting.',
+  garbage: 'Garbage duty calls. Nak chepe, niye jao!',
+}
+
+function chatter() {
+  const hello = greeting()
+  if (hello === t('Good morning')) return t('Shokal shokal! Is lunch on your plate today?')
+  if (hello === t('Good afternoon')) return t('Khaoa holo? Decide on dinner before the cut-off.')
+  return t("Adda time. Here's the mess news.")
 }
 
 export default function Home({ me, go }) {
@@ -69,7 +83,10 @@ export default function Home({ me, go }) {
   return (
     <section>
       <h1>{greeting()}, {me.name.split(' ')[0]}!</h1>
-      <p className="muted">{t("Here's what's happening in your mess.")}</p>
+      <p className="muted">{chatter()}</p>
+      {DUTIES.map(([duty, Icon], i) => turns[i] === me.id && (
+        <button className="myturn" key={duty} onClick={() => go('Duties')}><Icon size={22} /><b>{t(NUDGE[duty])}</b></button>
+      ))}
       {error && <p className="error">{error}</p>}
 
       <div className="hero">
@@ -88,8 +105,8 @@ export default function Home({ me, go }) {
             <article key={slot}>
               <b className="cap">{t(slot)}</b>
               <small>{passed ? t('Cut-off passed') : t('Till {time}', { time: cutoff.slice(0, 5) })}</small>
-              <button className={row.is_on ? 'on' : ''} disabled={busy || passed}
-                onClick={() => toggle(slot, row)}>{row.is_on ? t('ON') : t('OFF')}</button>
+              <Plate on={row.is_on} disabled={busy || passed} label={t(slot)}
+                onClick={() => toggle(slot, row)} />
             </article>
           )
         })}
@@ -105,7 +122,7 @@ export default function Home({ me, go }) {
       ))}
 
       <h2>{t('Recent expenses')}</h2>
-      {recent.length === 0 && <p className="muted">{t('Nothing added this month.')}</p>}
+      {recent.length === 0 && <p className="muted">{t('No bazar yet. Shobai ki hawa kheye ache?')}</p>}
       {recent.map((x) => {
         const Icon = ICONS[x.kind]
         return (

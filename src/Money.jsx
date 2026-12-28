@@ -281,7 +281,7 @@ export default function Money({ me }) {
             </>
           )}
       <h2>{t('Expenses')}: {rupees(sum(expenses.filter((x) => x.approved)))}</h2>
-      <History items={expenseItems} empty={t('No expenses this month.')} />
+      <History items={expenseItems} empty={t('No bazar yet. Shobai ki hawa kheye ache?')} />
         </>
       )}
 

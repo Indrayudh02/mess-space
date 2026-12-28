@@ -5,6 +5,7 @@ import { indiaDate } from './dates'
 import StaffLeave from './StaffLeave.jsx'
 import { locale } from './i18n'
 import { t } from './i18n'
+import { celebrate, spinWheel } from './fun'
 
 const KINDS = ['cooking', 'bazar', 'garbage']
 
@@ -51,6 +52,7 @@ export default function Duties({ me }) {
     setError(error ? error.message : '')
     await load()
     setBusy(false)
+    return !error
   }
 
   if (!data) return error ? <p className="error">{error}</p> : <p>{t('Loading…')}</p>
@@ -69,9 +71,11 @@ export default function Duties({ me }) {
 
   async function makeList(kind, exists) {
     if (exists && !await ask(t('Shuffle the {duty} list again?', { duty: t(kind) }), t('Shuffle'))) return
-    run(() => supabase.from('rotations').upsert(
-      { mess_id: me.mess_id, kind, queue: shuffle(active.map((m) => m.id)), pos: 0 },
-      { onConflict: 'mess_id,kind' }))
+    const queue = shuffle(active.map((m) => m.id))
+    const saved = await run(() => supabase.from('rotations').upsert(
+      { mess_id: me.mess_id, kind, queue, pos: 0 }, { onConflict: 'mess_id,kind' }))
+    // the wheel stops on whoever is really first: people away today are skipped
+    if (saved) await spinWheel(t(kind), queue.filter((id) => !away.includes(id)).map(name))
   }
 
   return (
@@ -102,9 +106,11 @@ export default function Duties({ me }) {
                 <p><b>{turn === me.id ? t('Your turn!') : t("{name}'s turn", { name: name(turn) })}</b>
                   {order[1] && ` · ${t('next')}: ${name(order[1])}`}</p>
                 {(turn === me.id || isManager) && (
-                  <button className="on" disabled={busy} onClick={async () =>
-                    await ask(t('Mark {duty} as done by {name}?', { duty: t(kind), name: name(turn) }), t('Done')) &&
-                    run(() => supabase.rpc('mark_done', { m: me.mess_id, duty: kind, who: turn }))}>
+                  <button className="on" disabled={busy} onClick={async () => {
+                    if (!await ask(t('Mark {duty} as done by {name}?', { duty: t(kind), name: name(turn) }), t('Done'))) return
+                    if (await run(() => supabase.rpc('mark_done', { m: me.mess_id, duty: kind, who: turn })))
+                      celebrate(turn === me.id ? t('Shabash! Work done.') : t('Shabash, {name}!', { name: name(turn).split(' ')[0] }))
+                  }}>
                     {turn === me.id ? t("I've done my work") : t('Mark done for {name}', { name: name(turn) })}
                   </button>
                 )}
