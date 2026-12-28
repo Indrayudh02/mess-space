@@ -5,7 +5,6 @@ import { range, thisMonth } from './money'
 import MonthPicker from './MonthPicker.jsx'
 import { t } from './i18n'
 
-const STAFF = ['cook', 'maid']
 const SHIFTS = { lunch: t('Lunch'), dinner: t('Dinner'), day: t('Whole day') }
 
 export default function StaffLeave({ me, isManager }) {
@@ -16,6 +15,8 @@ export default function StaffLeave({ me, isManager }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [start, end] = range(month)
+  // most messes have only a cook; the admin turns the maid on in Settings
+  const staffList = me.messes.has_maid ? ['cook', 'maid'] : ['cook']
 
   const load = useCallback(async () => {
     const table = () => supabase.from('staff_leave').select('*').eq('mess_id', me.mess_id)
@@ -44,13 +45,13 @@ export default function StaffLeave({ me, isManager }) {
 
   return (
     <article>
-      <h2>{t('Cook and maid leave')}</h2>
+      <h2>{me.messes.has_maid ? t('Cook and maid leave') : t('Cook leave')}</h2>
       {error && <p className="error">{error}</p>}
       {isManager && (
         <>
           <label>{t('Date')} <input type="date" value={date}
             onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
-          {STAFF.map((s) => (
+          {staffList.map((s) => (
             <div key={s} className="shift">
               <b className="cap">{t(s)}</b>
               <div>
@@ -64,7 +65,7 @@ export default function StaffLeave({ me, isManager }) {
         </>
       )}
       <MonthPicker month={month} onChange={setMonth} />
-      {STAFF.map((s) => {
+      {staffList.map((s) => {
         const mine = rows.filter((r) => r.staff === s)
         // a single shift counts as half a day
         const count = mine.reduce((n, r) => n + (r.shift === 'day' ? 1 : 0.5), 0)

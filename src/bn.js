@@ -344,4 +344,9 @@ export default {
   "Shabash, {name}!": "সাবাশ, {name}!",
   "Still up?": "এখনও জেগে?",
   "Raat jaga club! Sleep soon, the bazar won’t do itself.": "রাত জাগা ক্লাব! তাড়াতাড়ি ঘুমান, বাজার নিজে নিজে হবে না।",
+  "Cook leave": "রাঁধুনির ছুটি",
+  "Our mess also has a maid": "আমাদের মেসে কাজের দিদিও আছেন",
+  "Now": "এখন",
+  "View list and give turn": "তালিকা দেখুন ও পালা দিন",
+  "View full list": "পুরো তালিকা দেখুন",
 }

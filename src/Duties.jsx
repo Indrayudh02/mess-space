@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { ChefHat, ShoppingBasket, Trash2, Check, ListOrdered, ChevronDown, Shuffle } from 'lucide-react'
 import { supabase } from './supabase'
 import { ask } from './ui'
 import { indiaDate } from './dates'
@@ -8,6 +9,8 @@ import { t } from './i18n'
 import { celebrate, spinWheel } from './fun'
 
 const KINDS = ['cooking', 'bazar', 'garbage']
+const ICONS = { cooking: ChefHat, bazar: ShoppingBasket, garbage: Trash2 }
+const initials = (full) => full.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
 
 function shuffle(list) {
   const a = [...list]
@@ -97,45 +100,55 @@ export default function Duties({ me }) {
       {KINDS.map((kind) => {
         const list = lists.find((l) => l.kind === kind)
         const order = list ? upcoming(list) : []
-        const turn = order[0]
+        const [turn, next] = order
+        const Icon = ICONS[kind]
+        const mine = turn === me.id
         return (
-          <article key={kind}>
-            <h2 className="cap">{t(kind)}</h2>
+          <article key={kind} className={`duty ${mine ? 'mine' : ''}`}>
+            <h2><span className="icon"><Icon size={18} /></span><span className="cap">{t(kind)}</span></h2>
             {turn ? (
               <>
-                <p><b>{turn === me.id ? t('Your turn!') : t("{name}'s turn", { name: name(turn) })}</b>
-                  {order[1] && ` · ${t('next')}: ${name(order[1])}`}</p>
-                {(turn === me.id || isManager) && (
-                  <button className="on" disabled={busy} onClick={async () => {
-                    if (!await ask(t('Mark {duty} as done by {name}?', { duty: t(kind), name: name(turn) }), t('Done'))) return
-                    if (await run(() => supabase.rpc('mark_done', { m: me.mess_id, duty: kind, who: turn })))
-                      celebrate(turn === me.id ? t('Shabash! Work done.') : t('Shabash, {name}!', { name: name(turn).split(' ')[0] }))
-                  }}>
-                    {turn === me.id ? t("I've done my work") : t('Mark done for {name}', { name: name(turn) })}
-                  </button>
+                <div className="now">
+                  <span className="face">{initials(name(turn))}</span>
+                  <span><small>{t('Now')}</small><b>{mine ? t('Your turn!') : name(turn)}</b></span>
+                  {(mine || isManager) && (
+                    <button className="on done" disabled={busy} aria-label={t('Mark done for {name}', { name: name(turn) })}
+                      onClick={async () => {
+                        if (!await ask(t('Mark {duty} as done by {name}?', { duty: t(kind), name: name(turn) }), t('Done'))) return
+                        if (await run(() => supabase.rpc('mark_done', { m: me.mess_id, duty: kind, who: turn })))
+                          celebrate(mine ? t('Shabash! Work done.') : t('Shabash, {name}!', { name: name(turn).split(' ')[0] }))
+                      }}><Check size={15} /> {t('Done')}</button>
+                  )}
+                </div>
+                {next && (
+                  <div className="then">
+                    <span className="face">{initials(name(next))}</span>
+                    <span><small>{t('Next')}</small><b>{next === me.id ? t('You') : name(next)}</b></span>
+                  </div>
                 )}
                 <details>
-                <summary>{turn === me.id ? t('Full list and give turn') : t('Full list')}</summary>
-                <ol>
-                  {order.map((id) => (
-                    <li key={id}>
-                      {name(id)}
-                      {turn === me.id && id !== me.id && (
-                        <button className="link" disabled={busy} onClick={async () =>
-                          await ask(t('Give your {duty} turn to {name}? You two swap places.', { duty: t(kind), name: name(id) }), t('Swap')) &&
-                          run(() => supabase.rpc('give_turn', { m: me.mess_id, duty: kind, to_member: id }))}>
-                          {t('Give turn')}
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ol>
+                  <summary><ListOrdered size={16} /> {mine ? t('View list and give turn') : t('View full list')}<ChevronDown size={16} className="arrow" /></summary>
+                  <ol>
+                    {order.map((id, i) => (
+                      <li key={id}>
+                        <span className="num">{i + 1}</span>
+                        <span>{name(id)}</span>
+                        {mine && id !== me.id && (
+                          <button className="give" disabled={busy} onClick={async () =>
+                            await ask(t('Give your {duty} turn to {name}? You two swap places.', { duty: t(kind), name: name(id) }), t('Swap')) &&
+                            run(() => supabase.rpc('give_turn', { m: me.mess_id, duty: kind, to_member: id }))}>
+                            {t('Give turn')}
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
                 </details>
               </>
             ) : <p>{list ? t('Everyone is away.') : t('No list yet.')}</p>}
             {isManager && active.length > 0 && (
-              <button disabled={busy} onClick={() => makeList(kind, !!list)}>
-                {list ? t('Shuffle again') : t('Make list')}
+              <button className="link shuffle" disabled={busy} onClick={() => makeList(kind, !!list)}>
+                <Shuffle size={14} /> {list ? t('Shuffle again') : t('Make list')}
               </button>
             )}
           </article>

@@ -16,7 +16,7 @@ export default function Settings({ me, reload }) {
     const f = new FormData(e.target)
     const { data, error } = await supabase.from('messes').update({
       name: f.get('name').trim(), lunch_cutoff: f.get('lunch'),
-      dinner_cutoff: f.get('dinner'), guest_rate: f.get('rate'),
+      dinner_cutoff: f.get('dinner'), guest_rate: f.get('rate'), has_maid: f.get('maid') === 'on',
     }).eq('id', me.mess_id).select()
     setError(error ? error.message : data.length ? '' : t('Only the admin can change settings'))
     if (!error && data.length) { setMessage(t('Saved')); await reload() }
@@ -32,6 +32,7 @@ export default function Settings({ me, reload }) {
         <label>{t('Dinner cut-off')} <input name="dinner" type="time" defaultValue={mess.dinner_cutoff.slice(0, 5)} required /></label>
         <label>{t('Guest meal rate (₹)')} <input name="rate" type="number" min="0" step="0.01" defaultValue={mess.guest_rate} required /></label>
         <small>{t('A new guest rate also recalculates months that are not closed.')}</small>
+        <label className="check"><input name="maid" type="checkbox" defaultChecked={mess.has_maid} /> {t('Our mess also has a maid')}</label>
         <button disabled={busy}>{t('Save')}</button>
       </form>
       {error && <p className="error">{error}</p>}
