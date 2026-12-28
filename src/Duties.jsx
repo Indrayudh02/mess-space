@@ -3,6 +3,8 @@ import { supabase } from './supabase'
 import { ask } from './ui'
 import { indiaDate } from './dates'
 import StaffLeave from './StaffLeave.jsx'
+import { locale } from './i18n'
+import { t } from './i18n'
 
 const KINDS = ['cooking', 'bazar', 'garbage']
 
@@ -51,12 +53,12 @@ export default function Duties({ me }) {
     setBusy(false)
   }
 
-  if (!data) return error ? <p className="error">{error}</p> : <p>Loading…</p>
+  if (!data) return error ? <p className="error">{error}</p> : <p>{t('Loading…')}</p>
 
   const { members, lists, done, manager, away } = data
   const isManager = me.is_admin || manager === me.id
   const active = members.filter((m) => !m.left_on)
-  const name = (id) => members.find((m) => m.id === id)?.name ?? 'Unknown'
+  const name = (id) => members.find((m) => m.id === id)?.name ?? t('Unknown')
 
   // The list from the current turn onwards, without people who have left or are away today
   const upcoming = (list) => {
@@ -66,7 +68,7 @@ export default function Duties({ me }) {
   }
 
   async function makeList(kind, exists) {
-    if (exists && !await ask(`Shuffle the ${kind} list again?`, 'Shuffle')) return
+    if (exists && !await ask(t('Shuffle the {duty} list again?', { duty: t(kind) }), t('Shuffle'))) return
     run(() => supabase.from('rotations').upsert(
       { mess_id: me.mess_id, kind, queue: shuffle(active.map((m) => m.id)), pos: 0 },
       { onConflict: 'mess_id,kind' }))
@@ -77,16 +79,16 @@ export default function Duties({ me }) {
       {error && <p className="error">{error}</p>}
       {me.is_admin ? (
         <div className="row">
-          <span>This month's manager</span>
+          <span>{t("This month's manager")}</span>
           <select value={manager} disabled={busy} onChange={(e) => e.target.value && run(() =>
             supabase.from('months').upsert(
               { mess_id: me.mess_id, month, manager_id: e.target.value },
               { onConflict: 'mess_id,month' }))}>
-            <option value="">Not chosen</option>
+            <option value="">{t('Not chosen')}</option>
             {active.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </div>
-      ) : <p>This month's manager: <b>{manager ? name(manager) : 'not chosen'}</b></p>}
+      ) : <p>{t("This month's manager")}: <b>{manager ? name(manager) : t('Not chosen')}</b></p>}
 
       {KINDS.map((kind) => {
         const list = lists.find((l) => l.kind === kind)
@@ -94,29 +96,29 @@ export default function Duties({ me }) {
         const turn = order[0]
         return (
           <article key={kind}>
-            <h2 className="cap">{kind}</h2>
+            <h2 className="cap">{t(kind)}</h2>
             {turn ? (
               <>
-                <p><b>{turn === me.id ? 'Your turn!' : `${name(turn)}'s turn`}</b>
-                  {order[1] && ` · next: ${name(order[1])}`}</p>
+                <p><b>{turn === me.id ? t('Your turn!') : t("{name}'s turn", { name: name(turn) })}</b>
+                  {order[1] && ` · ${t('next')}: ${name(order[1])}`}</p>
                 {(turn === me.id || isManager) && (
                   <button className="on" disabled={busy} onClick={async () =>
-                    await ask(`Mark ${kind} as done by ${name(turn)}?`, 'Done') &&
+                    await ask(t('Mark {duty} as done by {name}?', { duty: t(kind), name: name(turn) }), t('Done')) &&
                     run(() => supabase.rpc('mark_done', { m: me.mess_id, duty: kind, who: turn }))}>
-                    {turn === me.id ? "I've done my work" : `Mark done for ${name(turn)}`}
+                    {turn === me.id ? t("I've done my work") : t('Mark done for {name}', { name: name(turn) })}
                   </button>
                 )}
                 <details>
-                <summary>{turn === me.id ? 'Full list and give turn' : 'Full list'}</summary>
+                <summary>{turn === me.id ? t('Full list and give turn') : t('Full list')}</summary>
                 <ol>
                   {order.map((id) => (
                     <li key={id}>
                       {name(id)}
                       {turn === me.id && id !== me.id && (
                         <button className="link" disabled={busy} onClick={async () =>
-                          await ask(`Give your ${kind} turn to ${name(id)}? You two swap places.`, 'Swap') &&
+                          await ask(t('Give your {duty} turn to {name}? You two swap places.', { duty: t(kind), name: name(id) }), t('Swap')) &&
                           run(() => supabase.rpc('give_turn', { m: me.mess_id, duty: kind, to_member: id }))}>
-                          Give turn
+                          {t('Give turn')}
                         </button>
                       )}
                     </li>
@@ -124,23 +126,23 @@ export default function Duties({ me }) {
                 </ol>
                 </details>
               </>
-            ) : <p>{list ? 'Everyone is away.' : 'No list yet.'}</p>}
+            ) : <p>{list ? t('Everyone is away.') : t('No list yet.')}</p>}
             {isManager && active.length > 0 && (
               <button disabled={busy} onClick={() => makeList(kind, !!list)}>
-                {list ? 'Shuffle again' : 'Make list'}
+                {list ? t('Shuffle again') : t('Make list')}
               </button>
             )}
           </article>
         )
       })}
 
-      {away.length > 0 && <p>Away today (skipped): {away.map(name).join(', ')}</p>}
+      {away.length > 0 && <p>{t('Away today (skipped)')}: {away.map(name).join(', ')}</p>}
       <StaffLeave me={me} isManager={isManager} />
-      {done.length > 0 && <h2>Recently done</h2>}
+      {done.length > 0 && <h2>{t('Recently done')}</h2>}
       <ul>
         {done.map((d) => (
-          <li key={d.id}>{name(d.member_id)} · {d.kind} <small>{new Date(d.done_at)
-            .toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></li>
+          <li key={d.id}>{name(d.member_id)} · {t(d.kind)} <small>{new Date(d.done_at)
+            .toLocaleString(locale, { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></li>
         ))}
       </ul>
     </section>

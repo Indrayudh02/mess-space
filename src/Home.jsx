@@ -4,13 +4,14 @@ import { supabase } from './supabase'
 import { niceDate } from './ui'
 import { indiaDate, isPast } from './dates'
 import { range, rupees, thisMonth } from './money'
+import { t } from './i18n'
 
 const DUTIES = [['cooking', ChefHat], ['bazar', ShoppingBasket], ['garbage', Trash2]]
 const ICONS = { bazar: ShoppingBasket, electricity: Zap, water: Droplet, establishment: Wheat, other: Receipt }
 
 function greeting() {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date()))
-  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+  return t(hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening')
 }
 
 export default function Home({ me, go }) {
@@ -62,22 +63,22 @@ export default function Home({ me, go }) {
     setBusy(false)
   }
 
-  if (!data) return error ? <p className="error">{error}</p> : <p>Loading…</p>
+  if (!data) return error ? <p className="error">{error}</p> : <p>{t('Loading…')}</p>
   const { meals, members, turns, balance, fund, recent } = data
 
   return (
     <section>
       <h1>{greeting()}, {me.name.split(' ')[0]}!</h1>
-      <p className="muted">Here's what's happening in your mess.</p>
+      <p className="muted">{t("Here's what's happening in your mess.")}</p>
       {error && <p className="error">{error}</p>}
 
       <div className="hero">
-        <span>{balance < 0 ? 'You have to pay' : 'You get back'}</span>
+        <span>{balance < 0 ? t('You have to pay') : t('You get back')}</span>
         <strong>{rupees(Math.abs(balance))}</strong>
-        <span>This month so far · {fund < 0 ? `fund short by ${rupees(-fund)}` : `fund left ${rupees(fund)}`}</span>
+        <span>{t('This month so far')} · {fund < 0 ? t('fund short by {x}', { x: rupees(-fund) }) : t('fund left {x}', { x: rupees(fund) })}</span>
       </div>
 
-      <h2>Today's meals</h2>
+      <h2>{t("Today's meals")}</h2>
       <div className="pair">
         {['lunch', 'dinner'].map((slot) => {
           const row = meals.find((m) => m.slot === slot) ?? { is_on: true, guests: 0 }
@@ -85,32 +86,32 @@ export default function Home({ me, go }) {
           const passed = isPast(today, cutoff)
           return (
             <article key={slot}>
-              <b className="cap">{slot}</b>
-              <small>{passed ? 'Cut-off passed' : `Till ${cutoff.slice(0, 5)}`}</small>
+              <b className="cap">{t(slot)}</b>
+              <small>{passed ? t('Cut-off passed') : t('Till {time}', { time: cutoff.slice(0, 5) })}</small>
               <button className={row.is_on ? 'on' : ''} disabled={busy || passed}
-                onClick={() => toggle(slot, row)}>{row.is_on ? 'ON' : 'OFF'}</button>
+                onClick={() => toggle(slot, row)}>{row.is_on ? t('ON') : t('OFF')}</button>
             </article>
           )
         })}
       </div>
 
-      <h2>Whose turn</h2>
+      <h2>{t('Whose turn')}</h2>
       {DUTIES.map(([duty, Icon], i) => (
         <button className="item" key={duty} onClick={() => go('Duties')}>
           <span className="icon"><Icon size={18} /></span>
-          <span className="cap">{duty}</span>
-          <b>{turns[i] === me.id ? 'You' : members.find((m) => m.id === turns[i])?.name ?? '—'}</b>
+          <span className="cap">{t(duty)}</span>
+          <b>{turns[i] === me.id ? t('You') : members.find((m) => m.id === turns[i])?.name ?? '—'}</b>
         </button>
       ))}
 
-      <h2>Recent expenses</h2>
-      {recent.length === 0 && <p className="muted">Nothing added this month.</p>}
+      <h2>{t('Recent expenses')}</h2>
+      {recent.length === 0 && <p className="muted">{t('Nothing added this month.')}</p>}
       {recent.map((x) => {
         const Icon = ICONS[x.kind]
         return (
           <button className="item" key={x.id} onClick={() => go('Money')}>
             <span className="icon"><Icon size={18} /></span>
-            <span>{x.note || x.kind}<small>{niceDate(x.spent_on)}</small></span>
+            <span>{x.note || t(x.kind)}<small>{niceDate(x.spent_on)}</small></span>
             <b>{rupees(x.amount)}</b>
           </button>
         )

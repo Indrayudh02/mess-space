@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { t } from './i18n'
 
 // Shows a button when a newer version has been published
 export default function UpdateBanner() {
@@ -24,8 +25,8 @@ export default function UpdateBanner() {
   if (!ready) return null
   return (
     <div className="update" role="status">
-      <span>A new version is available</span>
-      <button onClick={() => window.location.reload()}>Update</button>
+      <span>{t('A new version is available')}</span>
+      <button onClick={() => window.location.reload()}>{t('Update')}</button>
     </div>
   )
 }

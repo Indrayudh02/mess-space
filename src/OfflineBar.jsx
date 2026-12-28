@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { readOutbox, writeOutbox } from './offline'
 import { rupees } from './money'
 import { niceDate } from './ui'
+import { t } from './i18n'
 
 let sending = false
 
@@ -46,13 +47,13 @@ export default function OfflineBar({ me }) {
   const mine = items.filter((x) => x.row.created_by === me.id)
   return (
     <>
-      {!online && <p className="offline">Offline · showing saved data. Meals can’t be changed.</p>}
+      {!online && <p className="offline">{t('Offline · showing saved data. Meals can’t be changed.')}</p>}
       {mine.map(({ row, error }) => (
         <div className="offline" key={row.id}>
-          {rupees(row.amount)} {row.note || 'bazar'} ({niceDate(row.spent_on)}) · {error ? `not sent: ${error}` : 'waiting to send'}
+          {rupees(row.amount)} {row.note || t('bazar')} ({niceDate(row.spent_on)}) · {error ? `${t('not sent')}: ${error}` : t('waiting to send')}
           {error && (
             <button className="link" onClick={() => writeOutbox(readOutbox().filter((x) => x.row.id !== row.id))}>
-              Discard
+              {t('Discard')}
             </button>
           )}
         </div>

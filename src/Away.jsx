@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { niceDate } from './ui'
 import { indiaDate } from './dates'
+import { t } from './i18n'
 
 export default function Away({ me, onChange }) {
   const [list, setList] = useState([])
@@ -39,19 +40,19 @@ export default function Away({ me, onChange }) {
 
   return (
     <article>
-      <h2>Going away?</h2>
-      <small>Turns your meals off and skips your duty turns. Meals already past cut-off stay.</small>
+      <h2>{t('Going away?')}</h2>
+      <small>{t('Turns your meals off and skips your duty turns. Meals already past cut-off stay.')}</small>
       {error && <p className="error">{error}</p>}
       <form onSubmit={submit}>
-        <label>From <input name="from" type="date" min={today} defaultValue={today} required /></label>
-        <label>To (last day away) <input name="to" type="date" min={today} defaultValue={today} required /></label>
-        <button disabled={busy}>Mark me away</button>
+        <label>{t('From')} <input name="from" type="date" min={today} defaultValue={today} required /></label>
+        <label>{t('To (last day away)')} <input name="to" type="date" min={today} defaultValue={today} required /></label>
+        <button disabled={busy}>{t('Mark me away')}</button>
       </form>
       {list.map((a) => (
         <div className="row" key={a.id}>
-          <span>{a.members.name}: {niceDate(a.from_date)} to {niceDate(a.to_date)}</span>
+          <span>{a.members.name}: {niceDate(a.from_date)} – {niceDate(a.to_date)}</span>
           {a.member_id === me.id && (
-            <button disabled={busy} onClick={() => run('end_away', { away_id: a.id })}>I'm back</button>
+            <button disabled={busy} onClick={() => run('end_away', { away_id: a.id })}>{t("I'm back")}</button>
           )}
         </div>
       ))}

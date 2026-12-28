@@ -17,7 +17,7 @@ export default defineConfig(({ command, mode }) => {
       name: 'version-file',
       generateBundle(_, bundle) {
         const files = ['/', '/manifest.webmanifest', '/icon-192.png', ...Object.keys(bundle)
-          .filter((f) => f !== 'index.html').map((f) => '/' + f)]
+          .filter((f) => f !== 'index.html' && !/html2canvas|purify|index\.es/.test(f)).map((f) => '/' + f)]
         const sw = readFileSync('src/sw.template.js', 'utf8')
           .replace('__FILES__', JSON.stringify(files)).replace('__VERSION__', build)
         this.emitFile({ type: 'asset', fileName: 'sw.js', source: sw })

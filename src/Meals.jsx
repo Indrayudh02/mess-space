@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { indiaDate, isPast } from './dates'
 import Away from './Away.jsx'
+import { t } from './i18n'
 
 const SLOTS = ['lunch', 'dinner']
 
@@ -53,15 +54,15 @@ export default function Meals({ me }) {
   return (
     <section>
       <div className="row">
-        <button className={day === 0 ? 'on' : ''} onClick={() => setDay(0)}>Today</button>
-        <button className={day === 1 ? 'on' : ''} onClick={() => setDay(1)}>Tomorrow</button>
+        <button className={day === 0 ? 'on' : ''} onClick={() => setDay(0)}>{t('Today')}</button>
+        <button className={day === 1 ? 'on' : ''} onClick={() => setDay(1)}>{t('Tomorrow')}</button>
       </div>
       {error && <p className="error">{error}</p>}
       {rows && leave.length > 0 && (
-        <p className="error">{day === 0 ? 'Today' : 'Tomorrow'}: {leave.map((x) =>
-          `${x.staff} off (${x.shift === 'day' ? 'whole day' : x.shift})`).join(', ')}</p>
+        <p className="error">{day === 0 ? t('Today') : t('Tomorrow')}: {leave.map((x) =>
+          t('{staff} off ({shift})', { staff: t(x.staff), shift: x.shift === 'day' ? t('Whole day') : t(x.shift) })).join(', ')}</p>
       )}
-      {!rows ? <p>Loading…</p> : SLOTS.map((slot) => {
+      {!rows ? <p>{t('Loading…')}</p> : SLOTS.map((slot) => {
         const mine = find(me.id, slot)
         const cutoff = me.messes[`${slot}_cutoff`]
         const passed = isPast(date, cutoff)
@@ -70,25 +71,25 @@ export default function Meals({ me }) {
         const guests = members.reduce((n, m) => n + find(m.id, slot).guests, 0)
         return (
           <article key={slot}>
-            <h2>{slot === 'lunch' ? 'Lunch' : 'Dinner'}: {eating.length + guests} meals</h2>
-            <small>{passed ? 'Cut-off passed' : `Change before ${cutoff.slice(0, 5)}`}</small>
+            <h2>{t(slot === 'lunch' ? 'Lunch' : 'Dinner')}: {t('{n} meals', { n: eating.length + guests })}</h2>
+            <small>{passed ? t('Cut-off passed') : t('Change before {time}', { time: cutoff.slice(0, 5) })}</small>
             <div className="row">
-              <span>My meal</span>
+              <span>{t('My meal')}</span>
               <button className={mine.is_on ? 'on' : ''} disabled={locked}
                 onClick={() => save(slot, { is_on: !mine.is_on })}>
-                {mine.is_on ? 'ON' : 'OFF'}
+                {mine.is_on ? t('ON') : t('OFF')}
               </button>
             </div>
             <div className="row">
-              <span>My guests (₹{Number(me.messes.guest_rate)} each)</span>
+              <span>{t('My guests (₹{rate} each)', { rate: Number(me.messes.guest_rate) })}</span>
               <button disabled={locked || mine.guests === 0}
                 onClick={() => save(slot, { guests: mine.guests - 1 })}>−</button>
               <b>{mine.guests}</b>
               <button disabled={locked || mine.guests === 10}
                 onClick={() => save(slot, { guests: mine.guests + 1 })}>+</button>
             </div>
-            <p>Eating: {eating.map((m) => m.name).join(', ') || 'nobody'}
-              {guests > 0 && ` + ${guests} guest(s)`}</p>
+            <p>{t('Eating')}: {eating.map((m) => m.name).join(', ') || t('nobody')}
+              {guests > 0 && ` + ${t('{n} guest(s)', { n: guests })}`}</p>
           </article>
         )
       })}

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { supabase } from './supabase'
+import { signOut } from './push'
+import { t, lang } from './i18n'
 import NewPassword from './NewPassword.jsx'
 
 const CONTACT = 'deyindrayudh2@gmail.com'
-const UPDATED = '26 December 2026'
+const UPDATED = '28 December 2026'
 
 export const PAGES = {
   'Terms & Conditions': [
@@ -15,10 +16,10 @@ export const PAGES = {
     ['Changes', 'These terms may change. Continuing to use the app means you accept the updated terms.'],
   ],
   'Privacy Policy': [
-    ['What is stored', 'Your email, name, meals, guest meals, duties, away dates, expenses, deposits and any UPI transaction ID you type.'],
+    ['What is stored', 'Your email, name, meals, guest meals, duties, away dates, expenses, deposits and any UPI transaction ID you type. If you turn on notifications, also the address used to reach your phone.'],
     ['Who can see it', 'Members of your mess can see the mess records. The operator of the app can access the database to run and fix it.'],
     ['Payment QR', 'The uploaded QR image is reachable by anyone who has its link.'],
-    ['Services used', 'Supabase stores the data (Mumbai region), Cloudflare hosts the app and Gmail sends password reset emails.'],
+    ['Services used', 'Supabase stores the data (Mumbai region), Cloudflare hosts the app, Gmail sends password reset emails and your browser’s push service (usually Google) delivers notifications.'],
     ['On your device', 'Your login and which notifications you have seen are saved in the browser. There are no ads or tracking tools added by us.'],
     ['Your choices', `To correct or delete your data, ask your mess admin or write to ${CONTACT}.`],
   ],
@@ -27,6 +28,7 @@ export const PAGES = {
     ['Why can’t I add bazar?', 'Only the person with the bazar turn can, and only for today. The manager must approve it before it counts.'],
     ['How is the meal rate worked out?', 'Approved bazar spending, minus guest meal charges, divided by all members’ meals.'],
     ['Going home for a few days?', 'Use “Going away?” on the Meals tab.'],
+    ['What is month closing?', 'After a month ends, the manager or admin can lock it from Monthly hisab. Only the admin can reopen it.'],
   ],
   About: [
     ['Mess Space', 'Built by Indrayudh Dey for Basonto Bilap.'],
@@ -38,10 +40,11 @@ export function Doc({ title, onBack }) {
   return (
     <section>
       {onBack && <button type="button" className="link" onClick={onBack}>‹ Back</button>}
-      <h1>{title}</h1>
-      <p className="muted">Last updated {UPDATED}</p>
+      <h1>{t(title)}</h1>
+      <p className="muted">{t('Last updated')} {UPDATED}</p>
+      {lang === 'bn' && ['Terms & Conditions', 'Privacy Policy'].includes(title) && <p className="muted">{t('This page is in English.')}</p>}
       {PAGES[title].map(([head, body]) => (
-        <article key={head}><h2>{head}</h2><p>{body}</p></article>
+        <article key={head}><h2>{t(head)}</h2><p>{t(body)}</p></article>
       ))}
     </section>
   )
@@ -63,15 +66,15 @@ export default function Info() {
   }
   const [saved, setSaved] = useState(false)
   if (page === 'password') return saved
-    ? <p className="good">Password changed.</p>
+    ? <p className="good">{t('Password changed.')}</p>
     : <NewPassword onDone={() => setSaved(true)} />
   if (page) return <Doc title={page} />
   return (
     <section>
-      <h1>Help and legal</h1>
-      {Object.keys(PAGES).map((t) => <button className="item" key={t} onClick={() => open(t)}>{t}</button>)}
-      <button className="item" onClick={() => { setSaved(false); open('password') }}>Change password</button>
-      <button className="item" onClick={() => supabase.auth.signOut({ scope: 'global' })}>Log out from all devices</button>
+      <h1>{t('Help and legal')}</h1>
+      {Object.keys(PAGES).map((name) => <button className="item" key={name} onClick={() => open(name)}>{t(name)}</button>)}
+      <button className="item" onClick={() => { setSaved(false); open('password') }}>{t('Change password')}</button>
+      <button className="item" onClick={() => signOut({ scope: 'global' })}>{t('Log out from all devices')}</button>
     </section>
   )
 }

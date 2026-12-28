@@ -8,6 +8,7 @@ import History from './History.jsx'
 import { queueBazar } from './offline'
 import { ShoppingBasket, Zap, Droplet, Receipt, Wheat } from 'lucide-react'
 import MonthPicker from './MonthPicker.jsx'
+import { t } from './i18n'
 
 const KINDS = ['bazar', 'establishment', 'water', 'electricity', 'other']
 const ICONS = { bazar: ShoppingBasket, electricity: Zap, water: Droplet, establishment: Wheat, other: Receipt }
@@ -25,7 +26,7 @@ export default function Money({ me }) {
   const load = useCallback(async () => {
     const from = me.messes.carry_from
     const since = from && start >= from ? from : start
-    const [m, e, d, mo, ro, du, pe, pd] = await Promise.all([
+    const [m, e, d, mo, ro, du, pe, pd, cl] = await Promise.all([
       supabase.from('members').select('*').eq('mess_id', me.mess_id).order('name'),
       supabase.from('expenses').select('*, expense_shares(member_id)').eq('mess_id', me.mess_id)
         .gte('spent_on', start).lte('spent_on', end).order('spent_on', { ascending: false }),
@@ -40,14 +41,15 @@ export default function Money({ me }) {
         .gte('spent_on', since).lt('spent_on', start),
       supabase.from('deposits').select('amount').eq('mess_id', me.mess_id).eq('approved', true)
         .gte('paid_on', since).lt('paid_on', start),
+      supabase.from('closed_months').select('month').eq('mess_id', me.mess_id).eq('month', start),
     ])
-    const failed = m.error || e.error || d.error || mo.error || ro.error || du.error || pe.error || pd.error
+    const failed = m.error || e.error || d.error || mo.error || ro.error || du.error || pe.error || pd.error || cl.error
     if (failed) return setError(failed.message)
     const today = indiaDate()
     const myDays = today.startsWith(month) && (ro.data === me.id || du.data.length > 0) ? [today] : []
     const total = (list) => list.reduce((n, x) => n + Number(x.amount), 0)
     setData({ carried: total(pd.data) - total(pe.data), start, members: m.data, expenses: e.data, deposits: d.data,
-      bazarDays: myDays,
+      bazarDays: cl.data.length ? [] : myDays, closed: cl.data.length > 0,
       isManager: me.is_admin || mo.data?.manager_id === me.id })
   }, [me, month, start, end])
 
@@ -60,7 +62,7 @@ export default function Money({ me }) {
   async function run(action) {
     setBusy(true)
     const { error } = await action()
-    setError(error ? error.message : '')
+    setError(error ? t(error.message) : '')
     await load()
     setBusy(false)
     return !error
@@ -72,7 +74,7 @@ export default function Money({ me }) {
     const f = new FormData(form)
     const type = data.isManager ? kind : 'bazar'
     const shares = type === 'bazar' ? [] : f.getAll('share')
-    if (type !== 'bazar' && shares.length === 0) return setError('Choose who shares this')
+    if (type !== 'bazar' && shares.length === 0) return setError(t('Choose who shares this'))
     const everyone = shares.length === form.querySelectorAll('[name=share]').length
     const row = {
       id: crypto.randomUUID(), mess_id: me.mess_id, created_by: me.id, kind: type,
@@ -80,7 +82,7 @@ export default function Money({ me }) {
       note: f.get('note') || null, paid_by: f.get('paid_by') || null,
     }
     if (!navigator.onLine) {
-      if (type !== 'bazar') return setError('Only bazar can be added while offline')
+      if (type !== 'bazar') return setError(t('Only bazar can be added while offline'))
       queueBazar(row)
       form.reset()
       setError('')
@@ -112,14 +114,14 @@ export default function Money({ me }) {
   }
 
   const remove = async (table, id) => {
-    if (await ask('Delete this entry?', 'Delete')) run(() => supabase.from(table).delete().eq('id', id))
+    if (await ask(t('Delete this entry?'), t('Delete'))) run(() => supabase.from(table).delete().eq('id', id))
   }
 
   const picker = <MonthPicker month={month} onChange={(m) => { setData(null); setMonth(m) }} />
-  if (!data || data.start !== start) return <section>{picker}{error ? <p className="error">{error}</p> : <p>Loading…</p>}</section>
+  if (!data || data.start !== start) return <section>{picker}{error ? <p className="error">{error}</p> : <p>{t('Loading…')}</p>}</section>
 
-  const { members, expenses, deposits, isManager, bazarDays, carried } = data
-  const name = (id) => members.find((m) => m.id === id)?.name ?? 'Unknown'
+  const { members, expenses, deposits, isManager, bazarDays, carried, closed } = data
+  const name = (id) => members.find((m) => m.id === id)?.name ?? t('Unknown')
   const current = members.filter((m) => m.joined_on <= end && (!m.left_on || m.left_on >= start))
   const sum = (list) => list.reduce((n, x) => n + Number(x.amount), 0)
   const fund = carried + sum(deposits.filter((d) => d.approved)) - sum(expenses.filter((x) => x.approved && !x.paid_by))
@@ -129,23 +131,23 @@ export default function Money({ me }) {
   const expenseItems = expenses.map((x) => {
     const Icon = ICONS[x.kind]
     const who = x.expense_shares.map((s) => name(s.member_id))
-    const source = x.paid_by ? `paid by ${name(x.paid_by)}` : 'from fund'
-    const split = x.kind === 'bazar' ? 'By meals' : who.length ? `${who.length} people` : 'Everyone'
+    const source = x.paid_by ? t('paid by {name}', { name: name(x.paid_by) }) : t('from fund')
+    const split = x.kind === 'bazar' ? t('By meals') : who.length ? t('{n} people', { n: who.length }) : t('Everyone')
     return {
       id: x.id, date: x.spent_on, amount: x.amount, icon: <Icon size={18} />,
-      title: x.note || x.kind, sub: `${split} · ${source}`,
-      by: `Added by ${x.created_by === me.id ? 'you' : name(x.created_by)}`,
-      details: [`Type: ${x.kind}`,
-        who.length ? `Shared by ${who.join(', ')}` : x.kind === 'bazar' ? 'Shared by meals eaten' : 'Shared by everyone'],
-      tag: x.approved ? '' : 'Pending',
-      actions: isManager && (
+      title: x.note || t(x.kind), sub: `${split} · ${source}`,
+      by: t('Added by {name}', { name: x.created_by === me.id ? t('you') : name(x.created_by) }),
+      details: [t('Type: {kind}', { kind: t(x.kind) }),
+        who.length ? t('Shared by {names}', { names: who.join(', ') }) : x.kind === 'bazar' ? t('Shared by meals eaten') : t('Shared by everyone')],
+      tag: x.approved ? '' : t('Pending'),
+      actions: isManager && !closed && (
         <>
           <button className="danger" disabled={busy} onClick={() => remove('expenses', x.id)}>
-            {x.approved ? 'Delete' : 'Reject'}
+            {x.approved ? t('Delete') : t('Reject')}
           </button>
           {!x.approved && (
             <button className="on" disabled={busy} onClick={() => run(() =>
-              supabase.from('expenses').update({ approved: true }).eq('id', x.id))}>Approve</button>
+              supabase.from('expenses').update({ approved: true }).eq('id', x.id))}>{t('Approve')}</button>
           )}
         </>
       ),
@@ -154,120 +156,121 @@ export default function Money({ me }) {
   const depositItems = deposits.map((d) => ({
     id: d.id, date: d.paid_on, amount: d.amount,
     icon: name(d.member_id).split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase(),
-    title: name(d.member_id), sub: d.approved ? 'Received' : 'Waiting for approval',
-    tag: d.approved ? '' : 'Pending',
-    details: [d.txn_ref ? `Transaction ID: ${d.txn_ref}` : 'No transaction ID'],
-    actions: isManager && (
+    title: name(d.member_id), sub: d.approved ? t('Received') : t('Waiting for approval'),
+    tag: d.approved ? '' : t('Pending'),
+    details: [d.txn_ref ? t('Transaction ID: {id}', { id: d.txn_ref }) : t('No transaction ID')],
+    actions: isManager && !closed && (
       <>
-        <button className="danger" disabled={busy} onClick={() => remove('deposits', d.id)}>Delete</button>
+        <button className="danger" disabled={busy} onClick={() => remove('deposits', d.id)}>{t('Delete')}</button>
         {!d.approved && (
           <button className="on" disabled={busy} onClick={() => run(() =>
-            supabase.from('deposits').update({ approved: true }).eq('id', d.id))}>Approve</button>
+            supabase.from('deposits').update({ approved: true }).eq('id', d.id))}>{t('Approve')}</button>
         )}
       </>
     ),
   }))
-  const canAddExpense = isManager || bazarDays.length > 0
+  const canAddExpense = !closed && (isManager || bazarDays.length > 0)
   const depositForm = (
       <form key={`d${month}`} onSubmit={addDeposit}>
-        <h2>{view === 'Deposits' ? 'Record money received' : "I've paid"}</h2>
+        <h2>{view === 'Deposits' ? t('Record money received') : t("I've paid")}</h2>
         {isManager && view === 'Deposits' && (
           <select name="member" defaultValue={me.id}>
             {current.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         )}
-        <input name="amount" type="number" min="1" step="0.01" placeholder="Amount (₹)" required />
+        <input name="amount" type="number" min="1" step="0.01" placeholder={t('Amount (₹)')} required />
         <input name="date" type="date" min={start} max={end} defaultValue={defaultDate} required />
-        <input name="ref" placeholder="UPI transaction ID (optional)" />
-        <button disabled={busy}>{view === 'Deposits' ? 'Add deposit' : isManager ? 'Add my payment' : 'Send for approval'}</button>
+        <input name="ref" placeholder={t('UPI transaction ID (optional)')} />
+        <button disabled={busy}>{view === 'Deposits' ? t('Add deposit') : isManager ? t('Add my payment') : t('Send for approval')}</button>
       </form>
   )
   const addButton = (label) => (
-    <button className="add" onClick={() => setAdding(!adding)}>{adding ? 'Close' : `+ ${label}`}</button>
+    <button className="add" onClick={() => setAdding(!adding)}>{adding ? t('Close') : `+ ${label}`}</button>
   )
 
   return (
     <section>
       {picker}
       {error && <p className="error">{error}</p>}
+      {closed && <p className="offline">{t('This month is closed. Entries are locked.')}</p>}
       <article>
         <h2 className={fund < 0 ? 'error' : ''}>
-          {fund < 0 ? `Fund short by ${rupees(-fund)}` : `Fund left: ${rupees(fund)}`}
+          {fund < 0 ? t('Fund short by {x}', { x: rupees(-fund) }) : t('Fund left: {x}', { x: rupees(fund) })}
         </h2>
-        <small>{carried !== 0 ? `Includes ${rupees(carried)} from earlier months` : 'Approved deposits minus spending from the fund'}</small>
+        <small>{carried !== 0 ? t('Includes {x} from earlier months', { x: rupees(carried) }) : t('Approved deposits minus spending from the fund')}</small>
       </article>
       <div className="tabs">
         {['Expenses', 'Deposits', 'Pay'].map((v) => (
           <button key={v} className={view === v ? 'on' : ''}
-            onClick={() => { setView(v); setAdding(false); setError('') }}>{v}</button>
+            onClick={() => { setView(v); setAdding(false); setError('') }}>{t(v)}</button>
         ))}
       </div>
 
       {view === 'Expenses' && (
         <>
-          {canAddExpense && addButton(isManager ? 'Add expense' : 'Add bazar')}
+          {canAddExpense && addButton(isManager ? t('Add expense') : t('Add bazar'))}
           {adding && (
             <>
       {isManager && (
         <form key={`e${month}`} onSubmit={addExpense}>
-          <h2>Add expense</h2>
+          <h2>{t('Add expense')}</h2>
           <select value={kind} onChange={(e) => setKind(e.target.value)}>
-            {KINDS.map((k) => <option key={k}>{k}</option>)}
+            {KINDS.map((k) => <option key={k} value={k}>{t(k)}</option>)}
           </select>
-          <input name="amount" type="number" min="1" step="0.01" placeholder="Amount (₹)" required />
+          <input name="amount" type="number" min="1" step="0.01" placeholder={t('Amount (₹)')} required />
           <input name="date" type="date" min={start} max={end} defaultValue={defaultDate} required />
-          <input name="note" placeholder="What was bought?" />
+          <input name="note" placeholder={t('What was bought?')} />
           <select name="paid_by">
-            <option value="">Paid from mess fund</option>
-            {current.map((m) => <option key={m.id} value={m.id}>Paid by {m.name} (own money)</option>)}
+            <option value="">{t('Paid from mess fund')}</option>
+            {current.map((m) => <option key={m.id} value={m.id}>{t('Paid by {name} (own money)', { name: m.name })}</option>)}
           </select>
           {kind !== 'bazar' && (
             <fieldset>
-              <legend>Shared by</legend>
+              <legend>{t('Shared by')}</legend>
               {current.map((m) => (
                 <label key={m.id}><input type="checkbox" name="share" value={m.id} defaultChecked /> {m.name}</label>
               ))}
             </fieldset>
           )}
-          <button disabled={busy}>Add expense</button>
+          <button disabled={busy}>{t('Add expense')}</button>
         </form>
       )}
       {!isManager && bazarDays.length > 0 && (
         <form key={`b${month}`} onSubmit={addExpense}>
-          <h2>Add your bazar</h2>
+          <h2>{t('Add your bazar')}</h2>
           <select name="date" defaultValue={bazarDays[0]}>
             {bazarDays.map((d) => <option key={d} value={d}>{niceDate(d)}</option>)}
           </select>
-          <input name="amount" type="number" min="1" step="0.01" placeholder="Amount (₹)" required />
-          <input name="note" placeholder="What was bought?" />
+          <input name="amount" type="number" min="1" step="0.01" placeholder={t('Amount (₹)')} required />
+          <input name="note" placeholder={t('What was bought?')} />
           <select name="paid_by">
-            <option value="">Paid from mess fund</option>
-            <option value={me.id}>Paid from my own money</option>
+            <option value="">{t('Paid from mess fund')}</option>
+            <option value={me.id}>{t('Paid from my own money')}</option>
           </select>
-          <small>It counts after the manager approves it.</small>
-          <button disabled={busy}>Send for approval</button>
+          <small>{t('It counts after the manager approves it.')}</small>
+          <button disabled={busy}>{t('Send for approval')}</button>
         </form>
       )}
             </>
           )}
-      <h2>Expenses: {rupees(sum(expenses.filter((x) => x.approved)))}</h2>
-      <History items={expenseItems} empty="No expenses this month." />
+      <h2>{t('Expenses')}: {rupees(sum(expenses.filter((x) => x.approved)))}</h2>
+      <History items={expenseItems} empty={t('No expenses this month.')} />
         </>
       )}
 
       {view === 'Deposits' && (
         <>
-          {isManager && addButton('Record money received')}
-          {isManager && adding && depositForm}
-      <h2>Deposits</h2>
-      <History items={depositItems} empty="No deposits this month." />
+          {isManager && !closed && addButton(t('Record money received'))}
+          {isManager && !closed && adding && depositForm}
+      <h2>{t('Deposits')}</h2>
+      <History items={depositItems} empty={t('No deposits this month.')} />
         </>
       )}
 
       {view === 'Pay' && (
         <>
           <PayQr me={me} isManager={isManager} />
-          {depositForm}
+          {!closed && depositForm}
         </>
       )}
     </section>

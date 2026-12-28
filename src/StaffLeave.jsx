@@ -3,9 +3,10 @@ import { supabase } from './supabase'
 import { indiaDate } from './dates'
 import { range, thisMonth } from './money'
 import MonthPicker from './MonthPicker.jsx'
+import { t } from './i18n'
 
 const STAFF = ['cook', 'maid']
-const SHIFTS = { lunch: 'Lunch', dinner: 'Dinner', day: 'Whole day' }
+const SHIFTS = { lunch: t('Lunch'), dinner: t('Dinner'), day: t('Whole day') }
 
 export default function StaffLeave({ me, isManager }) {
   const [month, setMonth] = useState(thisMonth())
@@ -43,19 +44,19 @@ export default function StaffLeave({ me, isManager }) {
 
   return (
     <article>
-      <h2>Cook and maid leave</h2>
+      <h2>{t('Cook and maid leave')}</h2>
       {error && <p className="error">{error}</p>}
       {isManager && (
         <>
-          <label>Date <input type="date" value={date}
+          <label>{t('Date')} <input type="date" value={date}
             onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
           {STAFF.map((s) => (
             <div key={s} className="shift">
-              <b className="cap">{s}</b>
+              <b className="cap">{t(s)}</b>
               <div>
-                {[['', 'Working'], ...Object.entries(SHIFTS)].map(([v, t]) => (
+                {[['', t('Working')], ...Object.entries(SHIFTS)].map(([v, label]) => (
                   <button key={v} type="button" disabled={busy}
-                    className={(marked[s] ?? '') === v ? 'on' : ''} onClick={() => mark(s, v)}>{t}</button>
+                    className={(marked[s] ?? '') === v ? 'on' : ''} onClick={() => mark(s, v)}>{label}</button>
                 ))}
               </div>
             </div>
@@ -67,10 +68,10 @@ export default function StaffLeave({ me, isManager }) {
         const mine = rows.filter((r) => r.staff === s)
         // a single shift counts as half a day
         const count = mine.reduce((n, r) => n + (r.shift === 'day' ? 1 : 0.5), 0)
-        const days = mine.map((r) => Number(r.leave_date.slice(8)) + (r.shift === 'day' ? '' : ` ${r.shift}`))
+        const days = mine.map((r) => Number(r.leave_date.slice(8)) + (r.shift === 'day' ? '' : ` ${SHIFTS[r.shift]}`))
         return (
           <p key={s}>
-            <span className="cap">{s}</span>: <b>{count} {count === 1 ? 'day' : 'days'} off</b>{days.length > 0 && ` (${days.join(', ')})`}
+            <span className="cap">{t(s)}</span>: <b>{count === 1 ? t('{n} day off', { n: count }) : t('{n} days off', { n: count })}</b>{days.length > 0 && ` (${days.join(', ')})`}
           </p>
         )
       })}

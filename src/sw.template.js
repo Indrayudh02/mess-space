@@ -27,3 +27,10 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil(self.clients.matchAll({ type: 'window' })
     .then((list) => (list[0] ? list[0].focus() : self.clients.openWindow('/'))))
 })
+
+self.addEventListener('push', (e) => {
+  const data = e.data?.json() ?? {}
+  e.waitUntil(self.registration.showNotification('Mess Space', {
+    body: data.body, tag: data.tag, icon: '/icon-192.png',
+  }))
+})

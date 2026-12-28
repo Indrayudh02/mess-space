@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from './supabase'
+import { t } from './i18n'
 
 export default function Settings({ me, reload }) {
   const [message, setMessage] = useState('')
@@ -16,21 +17,21 @@ export default function Settings({ me, reload }) {
       name: f.get('name').trim(), lunch_cutoff: f.get('lunch'),
       dinner_cutoff: f.get('dinner'), guest_rate: f.get('rate'),
     }).eq('id', me.mess_id).select()
-    setError(error ? error.message : data.length ? '' : 'Only the admin can change settings')
-    if (!error && data.length) { setMessage('Saved'); await reload() }
+    setError(error ? error.message : data.length ? '' : t('Only the admin can change settings'))
+    if (!error && data.length) { setMessage(t('Saved')); await reload() }
     setBusy(false)
   }
 
   return (
     <section>
-      <h1>Settings</h1>
+      <h1>{t('Settings')}</h1>
       <form onSubmit={save}>
-        <label>Mess name <input name="name" defaultValue={mess.name} required /></label>
-        <label>Lunch cut-off <input name="lunch" type="time" defaultValue={mess.lunch_cutoff.slice(0, 5)} required /></label>
-        <label>Dinner cut-off <input name="dinner" type="time" defaultValue={mess.dinner_cutoff.slice(0, 5)} required /></label>
-        <label>Guest meal rate (₹) <input name="rate" type="number" min="0" step="0.01" defaultValue={mess.guest_rate} required /></label>
-        <small>A new guest rate also recalculates earlier months.</small>
-        <button disabled={busy}>Save</button>
+        <label>{t('Mess name')} <input name="name" defaultValue={mess.name} required /></label>
+        <label>{t('Lunch cut-off')} <input name="lunch" type="time" defaultValue={mess.lunch_cutoff.slice(0, 5)} required /></label>
+        <label>{t('Dinner cut-off')} <input name="dinner" type="time" defaultValue={mess.dinner_cutoff.slice(0, 5)} required /></label>
+        <label>{t('Guest meal rate (₹)')} <input name="rate" type="number" min="0" step="0.01" defaultValue={mess.guest_rate} required /></label>
+        <small>{t('A new guest rate also recalculates months that are not closed.')}</small>
+        <button disabled={busy}>{t('Save')}</button>
       </form>
       {error && <p className="error">{error}</p>}
       {message && <p className="good">{message}</p>}

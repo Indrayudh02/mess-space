@@ -1,6 +1,6 @@
 import { indiaDate } from './dates'
 
-export const rupees = (n) => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })
+export const rupees = (n) => (Number(n) < 0 ? '-₹' : '₹') + Math.abs(Number(n)).toLocaleString('en-IN', { maximumFractionDigits: 2 })
 
 export const thisMonth = () => indiaDate().slice(0, 7)
 

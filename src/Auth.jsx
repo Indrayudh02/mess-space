@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { supabase } from './supabase'
 import { Doc } from './Legal.jsx'
+import LangSwitch from './LangSwitch.jsx'
+import { t } from './i18n'
 
 export default function Auth() {
   const [isNew, setIsNew] = useState(false)
@@ -10,11 +12,11 @@ export default function Auth() {
 
   async function forgot(e) {
     const email = e.target.form.elements.email
-    if (!email.value || !email.checkValidity()) return setError('Type your email above, then tap Forgot password')
+    if (!email.value || !email.checkValidity()) return setError(t('Type your email above, then tap Forgot password'))
     setBusy(true)
     const { error } = await supabase.auth.resetPasswordForEmail(email.value,
       { redirectTo: window.location.origin })
-    setError(error ? error.message : 'If that email has an account, a reset link is on its way.')
+    setError(error ? error.message : t('If that email has an account, a reset link is on its way.'))
     setBusy(false)
   }
 
@@ -38,23 +40,24 @@ export default function Auth() {
     {doc && <Doc title={doc} onBack={() => setDoc('')} />}
     <form onSubmit={submit} hidden={!!doc}>
       <h1>Mess Space</h1>
-      <input name="email" type="email" placeholder="Email" required />
-      <input name="password" type="password" placeholder="Password (6+ characters)" minLength={6} required />
+      <input name="email" type="email" placeholder={t('Email')} required />
+      <input name="password" type="password" placeholder={t('Password (6+ characters)')} minLength={6} required />
       {isNew && (
-        <label><input type="checkbox" required /> I agree to the Terms and Privacy Policy</label>
+        <label><input type="checkbox" required /> {t('I agree to the Terms and Privacy Policy')}</label>
       )}
-      <button disabled={busy}>{isNew ? 'Create account' : 'Log in'}</button>
-      {!isNew && <button type="button" className="link" disabled={busy} onClick={forgot}>Forgot password?</button>}
+      <button disabled={busy}>{isNew ? t('Create account') : t('Log in')}</button>
+      {!isNew && <button type="button" className="link" disabled={busy} onClick={forgot}>{t('Forgot password?')}</button>}
       {error && <p className="error">{error}</p>}
       <button type="button" className="link" onClick={() => setIsNew(!isNew)}>
-        {isNew ? 'I already have an account' : 'New here? Create an account'}
+        {isNew ? t('I already have an account') : t('New here? Create an account')}
       </button>
       <p className="muted">
-        {['Terms & Conditions', 'Privacy Policy'].map((t) => (
-          <button type="button" className="link" key={t} onClick={() => setDoc(t)}>{t}</button>
+        {['Terms & Conditions', 'Privacy Policy'].map((page) => (
+          <button type="button" className="link" key={page} onClick={() => setDoc(page)}>{t(page)}</button>
         ))}
       </p>
     </form>
+    {!doc && <LangSwitch />}
     </>
   )
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { ask } from './ui'
+import { signOut } from './push'
+import { t } from './i18n'
 
 export default function Setup({ onDone }) {
   const [error, setError] = useState('')
@@ -15,8 +17,8 @@ export default function Setup({ onDone }) {
     e.preventDefault()
     const values = args(new FormData(e.target))
     if (fn === 'create_mess' && !await ask(
-      'This creates a new, empty mess. If your mess already exists, log out and use the email you joined with.',
-      'Create new mess')) return
+      t('This creates a new, empty mess. If your mess already exists, log out and use the email you joined with.'),
+      t('Create new mess'))) return
     setBusy(true)
     const { error } = await supabase.rpc(fn, values)
     setBusy(false)
@@ -26,20 +28,20 @@ export default function Setup({ onDone }) {
 
   return (
     <>
-      <p className="muted">Signed in as <b>{email}</b>. Already in a mess? Log out and use the email you joined with.</p>
+      <p className="muted">{t('Signed in as')} <b>{email}</b>. {t('Already in a mess? Log out and use the email you joined with.')}</p>
       <form onSubmit={(e) => run(e, 'join_mess', (f) => ({ invite: f.get('code') }))}>
-        <h2>Join your mess</h2>
-        <input name="code" placeholder="Invite code" required />
-        <button disabled={busy}>Join</button>
+        <h2>{t('Join your mess')}</h2>
+        <input name="code" placeholder={t('Invite code')} required />
+        <button disabled={busy}>{t('Join')}</button>
       </form>
       <form onSubmit={(e) => run(e, 'create_mess', (f) => ({ mess_name: f.get('mess'), my_name: f.get('name') }))}>
-        <h2>Or start a new one (manager)</h2>
-        <input name="mess" placeholder="Mess name" required />
-        <input name="name" placeholder="Your name" required />
-        <button disabled={busy}>Create mess</button>
+        <h2>{t('Or start a new one (manager)')}</h2>
+        <input name="mess" placeholder={t('Mess name')} required />
+        <input name="name" placeholder={t('Your name')} required />
+        <button disabled={busy}>{t('Create mess')}</button>
       </form>
       {error && <p className="error">{error}</p>}
-      <button className="link" onClick={() => supabase.auth.signOut()}>Log out</button>
+      <button className="link" onClick={() => signOut()}>{t('Log out')}</button>
     </>
   )
 }

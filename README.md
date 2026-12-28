@@ -24,6 +24,10 @@ Free and open source.
 - **Duties:** shuffled turns for cooking, bazar and garbage, with turn swapping.
 - **Money:** bazar entries with manager approval, shared bills, deposits and a payment QR.
 - **Hisab:** meal rate and each person's dues, carried into the next month.
+- **Month closing:** lock a finished month so old entries can't change.
+- **Reports:** share the hisab to your mess group or download it as a PDF.
+- **Notifications:** cut-off reminders, your duty turn, staff leave and pending approvals.
+- **English and বাংলা.**
 - **Staff leave:** note when the cook or maid is off, by shift.
 - **Phone friendly:** install it like any app. New versions show an **Update** button.
 
@@ -36,7 +40,7 @@ Free and open source.
 
 Works offline for viewing saved data and adding bazar, which is sent when you reconnect.
 
-Notifications only work while the app is open or in the background.
+Notifications reach your phone even when the app is closed, once you tap the bell and allow them.
 
 ## Host your own copy
 
@@ -48,6 +52,8 @@ Built with React, Vite, Supabase and Cloudflare.
 3. For password reset, set up custom SMTP and your Site URL.
 4. Copy `.env.example` to `.env` and add your project URL and **publishable** key.
 5. `npm install`, then `npm run dev`. `npm run build` creates `dist`.
+6. For notifications, deploy `supabase/functions/push` with JWT verification off, and put
+   your project address in the scheduled job at the end of the push migration.
 
 Before others use your copy, change the contact and legal text in `src/Legal.jsx`
 and the app name in `wrangler.jsonc`.

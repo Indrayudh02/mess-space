@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { ask } from './ui'
 import { indiaDate } from './dates'
+import { t } from './i18n'
 
 export default function Members({ me }) {
   const [members, setMembers] = useState([])
@@ -33,7 +34,7 @@ export default function Members({ me }) {
   }
 
   async function remove(m) {
-    if (!await ask(`Remove ${m.name}? Settle their hisab first. They lose access at once.`, 'Remove')) return
+    if (!await ask(t('Remove {name}? Settle their hisab first. They lose access at once.', { name: m.name }), t('Remove'))) return
     // someone with no history is deleted; otherwise they are marked as left so old hisab stays
     let { error } = await supabase.from('members').delete().eq('id', m.id)
     if (error?.code === '23503') {
@@ -49,18 +50,18 @@ export default function Members({ me }) {
       <ul>
         {members.map((m) => (
           <li key={m.id}>
-            {m.name} {m.is_admin && <small>(admin)</small>}
-            {codes[m.id] && <small> · invite code <code>{codes[m.id]}</code></small>}
+            {m.name} {m.is_admin && <small>({t('admin')})</small>}
+            {codes[m.id] && <small> · {t('invite code')} <code>{codes[m.id]}</code></small>}
             {me.is_admin && m.id !== me.id && (
-              <button className="link" onClick={() => remove(m)}>Remove</button>
+              <button className="link" onClick={() => remove(m)}>{t('Remove')}</button>
             )}
           </li>
         ))}
       </ul>
       {me.is_admin && (
         <form onSubmit={add}>
-          <input name="name" placeholder="New member's name" required />
-          <button>Add member</button>
+          <input name="name" placeholder={t("New member's name")} required />
+          <button>{t('Add member')}</button>
         </form>
       )}
       {error && <p className="error">{error}</p>}

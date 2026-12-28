@@ -1,9 +1,11 @@
+import { t, locale } from './i18n'
+
 // "26 Dec" instead of 2026-12-26
 export const niceDate = (iso) => new Date(`${iso}T00:00:00Z`)
-  .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  .toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 // In-app replacement for the browser's confirm and alert boxes
-export function ask(message, yes = 'Yes', no = 'Cancel') {
+export function ask(message, yes = t('Yes'), no = t('Cancel')) {
   return new Promise((resolve) => {
     const box = document.createElement('dialog')
     const text = document.createElement('p')

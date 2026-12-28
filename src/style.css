@@ -80,3 +80,5 @@ section { animation: enter .18s ease-out; }
 .shift button.on:disabled, .shift button.on { opacity: 1; }
 @media (pointer: coarse) { html { scrollbar-width: none; } ::-webkit-scrollbar { display: none; } }
 .version span small { display: block; } .version p { margin: .3rem 0 0; }
+.tools { margin-bottom: .75rem; } .tools button { display: flex; align-items: center; justify-content: center; gap: .4rem; font-size: .9rem; }
+.lang button { flex: 1; }
