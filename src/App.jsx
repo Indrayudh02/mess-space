@@ -11,6 +11,7 @@ import Settings from './Settings.jsx'
 import Info from './Legal.jsx'
 import AppVersion from './AppVersion.jsx'
 import LangSwitch from './LangSwitch.jsx'
+import Intro from './Intro.jsx'
 import { signOut } from './push'
 import Money from './Money.jsx'
 import Hisab from './Hisab.jsx'
@@ -26,6 +27,14 @@ const BAR = [['Home', House], ['Meals', Utensils], ['Duties', ClipboardList], ['
 export default function App() {
   const [session, setSession] = useState(undefined)
   const [resetting, setResetting] = useState(openedFromReset)
+  // the tour is shown once, to someone who is not logged in yet
+  const [intro, setIntro] = useState(() => {
+    try { return !localStorage.getItem('seen-intro') } catch { return false }
+  })
+  const endIntro = () => {
+    try { localStorage.setItem('seen-intro', '1') } catch { /* private mode */ }
+    setIntro(false)
+  }
 
   useEffect(() => {
     // offline, a token refresh cannot succeed, so open with the saved login
@@ -40,7 +49,7 @@ export default function App() {
   }, [])
 
   if (session === undefined) return <p>{t('Loading…')}</p>
-  if (!session) return <Auth />
+  if (!session) return intro ? <Intro onDone={endIntro} /> : <Auth />
   if (resetting) return <NewPassword onDone={() => setResetting(false)} />
   return <Shell key={session.user.id} userId={session.user.id} />
 }
@@ -52,6 +61,7 @@ function Shell({ userId }) {
     supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? ''))
   }, [])
   const [tab, setTab] = useState('Home')
+  const [tour, setTour] = useState(false)
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
@@ -75,6 +85,8 @@ function Shell({ userId }) {
   if (me === undefined) return <p>{t('Loading…')}</p>
   if (me === null) return <Setup onDone={load} />
 
+  if (tour) return <Intro onDone={() => setTour(false)} />
+
   const Page = TABS[tab]
 
   // each screen goes into browser history, so the phone's back button works too
@@ -90,8 +102,10 @@ function Shell({ userId }) {
   return (
     <>
       <header>
-        <span className="logo"><House size={20} /></span>
-        <div><b>Mess Space</b><small>{me.messes.name}</small></div>
+        <button className="brand" onClick={() => { go('Home'); window.scrollTo(0, 0) }}>
+          <span className="logo"><House size={20} /></span>
+          <span><b>Mess Space</b><small>{me.messes.name}</small></span>
+        </button>
         <Notify me={me} />
         <button className="avatar" aria-label={t('More')} onClick={() => go('More')}>{initials}</button>
       </header>
@@ -104,6 +118,7 @@ function Shell({ userId }) {
           <button className="item" onClick={() => go('Members')}>{t('Members')}</button>
           {me.is_admin && <button className="item" onClick={() => go('Settings')}>{t('Settings')}</button>}
           <button className="item" onClick={() => go('Info')}>{t('Help, terms and account')}</button>
+          <button className="item" onClick={() => setTour(true)}>{t('App tour')}</button>
           <button className="item" onClick={() => signOut()}>{t('Log out')}</button>
           <LangSwitch />
           <AppVersion />

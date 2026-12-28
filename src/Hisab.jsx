@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Share2, FileDown, Lock } from 'lucide-react'
+import { Share2, FileDown, Lock, MessageCircle } from 'lucide-react'
 import { supabase } from './supabase'
 import { range, rupees, thisMonth } from './money'
 import { ask, niceDate } from './ui'
@@ -62,6 +62,10 @@ export default function Hisab({ me }) {
     }
   }
 
+  // WhatsApp has its own link, so it opens without the share menu
+  const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(
+    summary(me.messes.name, month, current.data, !!current.closed))}`, '_blank', 'noopener')
+
   async function pdf() {
     setBusy(true)
     const [start, end] = range(month)
@@ -90,6 +94,7 @@ export default function Hisab({ me }) {
           <p>{t('Meal rate so far')}: <b>{rupees(rows[0].meal_rate)}</b></p>
           <div className="pair tools">
             <button onClick={share}><Share2 size={16} /> {t('Share to Arattai')}</button>
+            <button onClick={whatsapp}><MessageCircle size={16} /> {t('Share to WhatsApp')}</button>
             <button disabled={busy} onClick={pdf}><FileDown size={16} /> {t('PDF report')}</button>
           </div>
         </>

@@ -2,7 +2,7 @@
 * { box-sizing: border-box; }
 body { font-family: system-ui, sans-serif; max-width: 28rem; margin: 0 auto; padding: 1rem 1rem 6rem; color: var(--text); background: var(--bg); }
 header { display: flex; align-items: center; gap: .6rem; margin-bottom: 1.25rem; }
-header div { flex: 1; } header small, .item small { display: block; }
+header .brand { flex: 1; display: flex; align-items: center; gap: .6rem; text-align: left; border: 0; background: none; padding: 0; } header small, .item small { display: block; }
 small, .muted { color: var(--muted); }
 .logo, .icon { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .7rem; }
 .logo { background: var(--dark); color: #fff; }
@@ -82,3 +82,15 @@ section { animation: enter .18s ease-out; }
 .version span small { display: block; } .version p { margin: .3rem 0 0; }
 .tools { margin-bottom: .75rem; } .tools button { display: flex; align-items: center; justify-content: center; gap: .4rem; font-size: .9rem; }
 .lang button { flex: 1; }
+.tools button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.intro { min-height: 88dvh; display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: env(safe-area-inset-top); }
+.intro .skip { align-self: flex-end; }
+.slide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; padding: 0 .5rem; animation: enter .25s ease-out; }
+.slide p { color: var(--muted); max-width: 20rem; margin: 0; }
+.art { display: grid; place-items: center; width: 8rem; height: 8rem; border-radius: 50%; background: var(--soft); color: var(--dark); margin-bottom: .75rem; }
+.dots { display: flex; margin-bottom: 1rem; } .dots button { width: 1.6rem; height: 1.6rem; border: 0; background: none; padding: 0; display: grid; place-items: center; }
+.dots button::after { content: ''; width: .5rem; height: .5rem; border-radius: 1rem; background: #c9d3c3; }
+.dots button.on::after { width: 1.3rem; background: var(--dark); }
+.intro .next { width: 100%; background: var(--dark); border-color: var(--dark); color: #fff; font-weight: 600; }
+.intro .lang { width: 100%; }
+@media (prefers-reduced-motion: reduce) { .slide { animation: none; } }
