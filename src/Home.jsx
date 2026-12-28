@@ -10,22 +10,19 @@ import Plate from './Plate.jsx'
 const DUTIES = [['cooking', ChefHat], ['bazar', ShoppingBasket], ['garbage', Trash2]]
 const ICONS = { bazar: ShoppingBasket, electricity: Zap, water: Droplet, establishment: Wheat, salary: ChefHat, other: Receipt }
 
+// part of the day in India, with its greeting and a line to go with it
 function greeting() {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date()))
-  return t(hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening')
+  if (hour >= 5 && hour < 12) return [t('Good morning'), t('Shokal shokal! Is lunch on your plate today?')]
+  if (hour >= 12 && hour < 17) return [t('Good afternoon'), t('Khaoa holo? Decide on dinner before the cut-off.')]
+  if (hour >= 17 && hour < 22) return [t('Good evening'), t("Adda time. Here's the mess news.")]
+  return [t('Still up?'), t('Raat jaga club! Sleep soon, the bazar won’t do itself.')]
 }
 
 const NUDGE = {
   cooking: 'Rannaghor is yours today, chef!',
   bazar: 'Aaj bazar e jabe? The bag is waiting.',
   garbage: 'Garbage duty calls. Nak chepe, niye jao!',
-}
-
-function chatter() {
-  const hello = greeting()
-  if (hello === t('Good morning')) return t('Shokal shokal! Is lunch on your plate today?')
-  if (hello === t('Good afternoon')) return t('Khaoa holo? Decide on dinner before the cut-off.')
-  return t("Adda time. Here's the mess news.")
 }
 
 export default function Home({ me, go }) {
@@ -79,11 +76,12 @@ export default function Home({ me, go }) {
 
   if (!data) return error ? <p className="error">{error}</p> : <p>{t('Loading…')}</p>
   const { meals, members, turns, balance, fund, recent } = data
+  const [hello, line] = greeting()
 
   return (
     <section>
-      <h1>{greeting()}, {me.name.split(' ')[0]}!</h1>
-      <p className="muted">{chatter()}</p>
+      <h1>{hello}, {me.name.split(' ')[0]}!</h1>
+      <p className="muted">{line}</p>
       {DUTIES.map(([duty, Icon], i) => turns[i] === me.id && (
         <button className="myturn" key={duty} onClick={() => go('Duties')}><Icon size={22} /><b>{t(NUDGE[duty])}</b></button>
       ))}

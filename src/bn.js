@@ -342,4 +342,6 @@ export default {
   "No bazar yet. Shobai ki hawa kheye ache?": "এখনও বাজার নেই। সবাই কি হাওয়া খেয়ে আছে?",
   "Shabash! Work done.": "সাবাশ! কাজ হয়ে গেছে।",
   "Shabash, {name}!": "সাবাশ, {name}!",
+  "Still up?": "এখনও জেগে?",
+  "Raat jaga club! Sleep soon, the bazar won’t do itself.": "রাত জাগা ক্লাব! তাড়াতাড়ি ঘুমান, বাজার নিজে নিজে হবে না।",
 }
