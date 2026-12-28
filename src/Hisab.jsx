@@ -106,8 +106,21 @@ export default function Hisab({ me }) {
             <dl>
               <dt>{t('{n} meals', { n: r.meals })}</dt><dd>{rupees(r.meal_cost)}</dd>
               <dt>{t('{n} guest meals', { n: r.guest_meals })}</dt><dd>{rupees(r.guest_cost)}</dd>
-              <dt>{t('Other costs')}</dt><dd>{rupees(r.other_share)}</dd>
-              <dt>{t('Gave')}</dt><dd>{rupees(r.paid)}</dd>
+              {r.separate ? (
+                <>
+                  <dt>{t('Establishment fee')}</dt><dd>{rupees(r.fee)}</dd>
+                  {Number(r.est_back) !== 0 && <><dt>{r.est_back > 0 ? t('Leftover back') : t('Establishment shortfall')}</dt><dd>{rupees(Math.abs(r.est_back))}</dd></>}
+                  <dt>{t('Share of bills')}</dt><dd>{rupees(r.other_share)}</dd>
+                  <dt>{t('Gave for meals')}</dt><dd>{rupees(r.meal_paid)}</dd>
+                  <dt>{t('Gave for establishment')}</dt><dd>{rupees(r.est_paid)}</dd>
+                  <dt>{t('Gave for bills')}</dt><dd>{rupees(r.bills_paid)}</dd>
+                </>
+              ) : (
+                <>
+                  <dt>{t('Other costs')}</dt><dd>{rupees(r.other_share)}</dd>
+                  <dt>{t('Gave')}</dt><dd>{rupees(r.paid)}</dd>
+                </>
+              )}
               {r.opening !== 0 && <><dt>{r.opening > 0 ? t('Carried extra') : t('Carried due')}</dt><dd>{rupees(Math.abs(r.opening))}</dd></>}
             </dl>
           </details>

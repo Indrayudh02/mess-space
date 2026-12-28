@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from './supabase'
+import HisabRules from './HisabRules.jsx'
 import { t } from './i18n'
 
 export default function Settings({ me, reload }) {
@@ -35,6 +36,7 @@ export default function Settings({ me, reload }) {
       </form>
       {error && <p className="error">{error}</p>}
       {message && <p className="good">{message}</p>}
+      <HisabRules me={me} reload={reload} />
     </section>
   )
 }

@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { ask, niceDate } from './ui'
 import { indiaDate } from './dates'
-import { range, rupees, thisMonth } from './money'
+import { range, rupees, rulesFor, thisMonth } from './money'
 import PayQr from './PayQr.jsx'
 import History from './History.jsx'
 import { queueBazar } from './offline'
-import { ShoppingBasket, Zap, Droplet, Receipt, Wheat } from 'lucide-react'
+import { ShoppingBasket, Zap, Droplet, Receipt, Wheat, ChefHat } from 'lucide-react'
 import MonthPicker from './MonthPicker.jsx'
 import { t } from './i18n'
 
-const KINDS = ['bazar', 'establishment', 'water', 'electricity', 'other']
-const ICONS = { bazar: ShoppingBasket, electricity: Zap, water: Droplet, establishment: Wheat, other: Receipt }
+const KINDS = ['bazar', 'establishment', 'water', 'electricity', 'salary', 'other']
+const ACCOUNTS = { meal: 'Meal money', establishment: 'Establishment fee', bills: 'Bills (cook, electricity, water)' }
+// which account an expense comes out of when they are kept separately
+const accountOf = (kind) => (kind === 'bazar' ? 'meal' : ['establishment', 'other'].includes(kind) ? 'establishment' : 'bills')
+const ICONS = { bazar: ShoppingBasket, electricity: Zap, water: Droplet, establishment: Wheat, salary: ChefHat, other: Receipt }
 
 export default function Money({ me }) {
   const [month, setMonth] = useState(thisMonth())
@@ -73,8 +76,9 @@ export default function Money({ me }) {
     const form = e.target
     const f = new FormData(form)
     const type = data.isManager ? kind : 'bazar'
-    const shares = type === 'bazar' ? [] : f.getAll('share')
-    if (type !== 'bazar' && shares.length === 0) return setError(t('Choose who shares this'))
+    const pooled = type === 'bazar' || (rulesFor(me.messes, month) && accountOf(type) === 'establishment')
+    const shares = pooled ? [] : f.getAll('share')
+    if (!pooled && shares.length === 0) return setError(t('Choose who shares this'))
     const everyone = shares.length === form.querySelectorAll('[name=share]').length
     const row = {
       id: crypto.randomUUID(), mess_id: me.mess_id, created_by: me.id, kind: type,
@@ -90,7 +94,7 @@ export default function Money({ me }) {
     }
     const ok = await run(async () => {
       const res = await supabase.from('expenses').insert(row).select().single()
-      if (res.error || type === 'bazar' || everyone) return res
+      if (res.error || pooled || everyone) return res
       const extra = await supabase.from('expense_shares').insert(
         shares.map((id) => ({ mess_id: me.mess_id, expense_id: res.data.id, member_id: id })))
       // don't leave an expense behind that is split the wrong way
@@ -108,7 +112,7 @@ export default function Money({ me }) {
       mess_id: me.mess_id,
       member_id: f.get('member') ?? me.id,
       amount: f.get('amount'), paid_on: f.get('date'),
-      txn_ref: f.get('ref') || null, approved: data.isManager,
+      txn_ref: f.get('ref') || null, approved: data.isManager, account: f.get('account') ?? 'meal',
     }))
     if (ok) { form.reset(); setAdding(false) }
   }
@@ -125,6 +129,12 @@ export default function Money({ me }) {
   const current = members.filter((m) => m.joined_on <= end && (!m.left_on || m.left_on >= start))
   const sum = (list) => list.reduce((n, x) => n + Number(x.amount), 0)
   const fund = carried + sum(deposits.filter((d) => d.approved)) - sum(expenses.filter((x) => x.approved && !x.paid_by))
+  const rules = rulesFor(me.messes, month)
+  const accounts = rules && Object.keys(ACCOUNTS).map((key) => ({
+    key,
+    got: sum(deposits.filter((d) => d.approved && d.account === key)),
+    spent: sum(expenses.filter((x) => x.approved && !x.paid_by && accountOf(x.kind) === key)),
+  }))
   const today = indiaDate()
   const defaultDate = today.startsWith(month) ? today : end
 
@@ -132,7 +142,7 @@ export default function Money({ me }) {
     const Icon = ICONS[x.kind]
     const who = x.expense_shares.map((s) => name(s.member_id))
     const source = x.paid_by ? t('paid by {name}', { name: name(x.paid_by) }) : t('from fund')
-    const split = x.kind === 'bazar' ? t('By meals') : who.length ? t('{n} people', { n: who.length }) : t('Everyone')
+    const split = x.kind === 'bazar' ? t('By meals') : rules && accountOf(x.kind) === 'establishment' ? t('From establishment') : who.length ? t('{n} people', { n: who.length }) : t('Everyone')
     return {
       id: x.id, date: x.spent_on, amount: x.amount, icon: <Icon size={18} />,
       title: x.note || t(x.kind), sub: `${split} · ${source}`,
@@ -156,7 +166,7 @@ export default function Money({ me }) {
   const depositItems = deposits.map((d) => ({
     id: d.id, date: d.paid_on, amount: d.amount,
     icon: name(d.member_id).split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase(),
-    title: name(d.member_id), sub: d.approved ? t('Received') : t('Waiting for approval'),
+    title: name(d.member_id), sub: [rules && t(ACCOUNTS[d.account]), d.approved ? t('Received') : t('Waiting for approval')].filter(Boolean).join(' · '),
     tag: d.approved ? '' : t('Pending'),
     details: [d.txn_ref ? t('Transaction ID: {id}', { id: d.txn_ref }) : t('No transaction ID')],
     actions: isManager && !closed && (
@@ -178,6 +188,13 @@ export default function Money({ me }) {
             {current.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         )}
+        {rules && (
+          <label>{t('This money is for')}
+            <select name="account">
+              {Object.entries(ACCOUNTS).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
+            </select>
+          </label>
+        )}
         <input name="amount" type="number" min="1" step="0.01" placeholder={t('Amount (₹)')} required />
         <input name="date" type="date" min={start} max={end} defaultValue={defaultDate} required />
         <input name="ref" placeholder={t('UPI transaction ID (optional)')} />
@@ -198,6 +215,16 @@ export default function Money({ me }) {
           {fund < 0 ? t('Fund short by {x}', { x: rupees(-fund) }) : t('Fund left: {x}', { x: rupees(fund) })}
         </h2>
         <small>{carried !== 0 ? t('Includes {x} from earlier months', { x: rupees(carried) }) : t('Approved deposits minus spending from the fund')}</small>
+        {accounts && (
+          <dl>
+            {accounts.map((a) => (
+              <Fragment key={a.key}>
+                <dt>{t(ACCOUNTS[a.key])}</dt>
+                <dd>{t('{got} in, {spent} spent', { got: rupees(a.got), spent: rupees(a.spent) })}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        )}
       </article>
       <div className="tabs">
         {['Expenses', 'Deposits', 'Pay'].map((v) => (
@@ -224,7 +251,7 @@ export default function Money({ me }) {
             <option value="">{t('Paid from mess fund')}</option>
             {current.map((m) => <option key={m.id} value={m.id}>{t('Paid by {name} (own money)', { name: m.name })}</option>)}
           </select>
-          {kind !== 'bazar' && (
+          {kind !== 'bazar' && !(rules && accountOf(kind) === 'establishment') && (
             <fieldset>
               <legend>{t('Shared by')}</legend>
               {current.map((m) => (

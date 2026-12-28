@@ -24,6 +24,7 @@ Free and open source.
 - **Duties:** shuffled turns for cooking, bazar and garbage, with turn swapping.
 - **Money:** bazar entries with manager approval, shared bills, deposits and a payment QR.
 - **Hisab:** meal rate and each person's dues, carried into the next month.
+- **Your mess's rules:** one common pool, or separate meal money, monthly fee and bills.
 - **Month closing:** lock a finished month so old entries can't change.
 - **Reports:** share the hisab to your mess group or download it as a PDF.
 - **Notifications:** cut-off reminders, your duty turn, staff leave and pending approvals.

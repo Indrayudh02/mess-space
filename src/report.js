@@ -52,11 +52,11 @@ export async function downloadPdf(mess, month, rows, closed, expenses) {
   text(mess, L, 44, 700); y += 52
   text(`${t('Hisab for {month}', { month: monthName(month) })} · ${closed ? t('Final (month closed)') : t('So far, not final')}`, L, 26); y += 40
   text(`${t('Meal rate')}: ${rupees(rows[0].meal_rate)}`, L, 26); y += 70
-  cells([t('Name'), t('Meals'), t('Guests'), t('Meal cost'), t('Other'), t('Gave'), t('Carried'), t('Balance')], 700); rule()
+  cells([t('Name'), t('Meals'), t('Guests'), t('Meal cost'), rows[0].separate ? t('Fee and bills') : t('Other'), t('Gave'), t('Carried'), t('Balance')], 700); rule()
   for (const r of rows) {
     room(48)
     cells([r.name, String(r.meals), String(r.guest_meals), rupees(Number(r.meal_cost) + Number(r.guest_cost)),
-      rupees(r.other_share), rupees(r.paid), rupees(r.opening), rupees(r.balance)], 400)
+      rupees(Number(r.fee) - Number(r.est_back) + Number(r.other_share)), rupees(r.paid), rupees(r.opening), rupees(r.balance)], 400)
     rule()
   }
   text(t('Balance below zero means the person has to pay.'), L, 18); y += 70

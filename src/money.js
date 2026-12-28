@@ -13,3 +13,7 @@ export function range(month) {
   const [y, m] = month.split('-').map(Number)
   return [`${month}-01`, new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)]
 }
+
+// the mess's separate-accounts rules if they apply to this month, otherwise null (one pool)
+export const rulesFor = (mess, month) =>
+  (mess.rules && `${month}-01` >= mess.rules.from ? mess.rules : null)
