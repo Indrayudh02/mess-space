@@ -372,4 +372,9 @@ export default {
   "You already asked for this meal": "এই মিলের জন্য আগেই অনুরোধ করেছেন",
   "Only this month's manager can decide": "শুধু এই মাসের ম্যানেজার ঠিক করতে পারেন",
   "Already decided": "আগেই ঠিক হয়ে গেছে",
+  "Total meals": "মোট মিল",
+  "to pay": "দিতে হবে",
+  "gets back": "ফেরত পাবেন",
+  "Charges": "খরচের ভাগ",
+  "Paid": "জমা দিয়েছেন",
 }

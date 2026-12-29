@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Share2, FileDown, Lock, MessageCircle } from 'lucide-react'
+import { Share2, FileDown, Lock, MessageCircle, ChevronDown } from 'lucide-react'
 import { supabase } from './supabase'
 import { range, rupees, thisMonth } from './money'
 import { ask, niceDate } from './ui'
@@ -8,6 +8,32 @@ import { t } from './i18n'
 import { summary, downloadPdf, monthName } from './report'
 import MonthPicker from './MonthPicker.jsx'
 import Wrapped from './Wrapped.jsx'
+
+const initials = (full) => full.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
+
+const Line = ({ label, value }) => <><dt>{label}</dt><dd>{rupees(value)}</dd></>
+
+// what a person owes this month, and what they have put in; the two add up to the balance
+function charges(r) {
+  const back = Number(r.est_back)
+  return [
+    [t('{n} meals', { n: r.meals }), r.meal_cost],
+    Number(r.guest_meals) > 0 && [t('{n} guest meals', { n: r.guest_meals }), r.guest_cost],
+    r.separate && [t('Establishment fee'), r.fee],
+    r.separate && back !== 0 && [back > 0 ? t('Leftover back') : t('Establishment shortfall'), -back],
+    [r.separate ? t('Share of bills') : t('Other costs'), r.other_share],
+    r.opening < 0 && [t('Carried due'), -r.opening],
+  ].filter(Boolean)
+}
+
+function payments(r) {
+  return [
+    ...(r.separate
+      ? [[t('Gave for meals'), r.meal_paid], [t('Gave for establishment'), r.est_paid], [t('Gave for bills'), r.bills_paid]]
+      : [[t('Gave'), r.paid]]),
+    r.opening > 0 && [t('Carried extra'), r.opening],
+  ].filter(Boolean)
+}
 
 export default function Hisab({ me }) {
   const [month, setMonth] = useState(thisMonth())
@@ -41,6 +67,9 @@ export default function Hisab({ me }) {
   // your own card comes first
   const rows = current?.error || !current?.data ? null
     : [...current.data].sort((a, b) => (b.member_id === me.id) - (a.member_id === me.id))
+  const mine = rows?.find((r) => r.member_id === me.id)
+  // Month Wrapped opens only on the last two days of the running month
+  const wrapTime = month === thisMonth() && indiaDate(2).slice(0, 7) !== thisMonth()
 
   async function change(fn, question, yes) {
     if (!await ask(question, yes, t('Cancel'))) return
@@ -93,9 +122,47 @@ export default function Hisab({ me }) {
             <p className="offline"><Lock size={14} /> {t('Closed on {date}. Entries are locked.',
               { date: niceDate(indiaDate(0, current.closed.closed_at)) })}</p>
           )}
-          <button className="wrap-open" onClick={() => setWrapped(true)}>🎁 {t('Month Wrapped')}</button>
+          {wrapTime && (
+            <button className="wrap-open" onClick={() => setWrapped(true)}>🎁 {t('Month Wrapped')}</button>
+          )}
           {wrapped && <Wrapped me={me} month={month} rows={current.data} onClose={() => setWrapped(false)} />}
-          <p>{t('Meal rate so far')}: <b>{rupees(rows[0].meal_rate)}</b></p>
+          {mine && (
+            <div className={`mybalance ${mine.balance < 0 ? 'due' : ''}`}>
+              <small>{mine.balance < 0 ? t('You have to pay') : t('You get back')}</small>
+              <b>{rupees(Math.abs(mine.balance))}</b>
+            </div>
+          )}
+          <div className="stats">
+            <div><small>{t('Meal rate')}</small><b>{rupees(rows[0].meal_rate)}</b></div>
+            <div><small>{t('Total meals')}</small><b>{rows.reduce((n, r) => n + Number(r.meals), 0)}</b></div>
+          </div>
+        </>
+      )}
+      {rows?.length > 0 && (
+        <article className="people">
+          <h2>{t('Everyone')}</h2>
+          {rows.map((r) => (
+            <details key={r.member_id}>
+              <summary>
+                <span className="face">{initials(r.name)}</span>
+                <span className="who"><b>{r.member_id === me.id ? `${r.name} (${t('you')})` : r.name}</b>
+                  <small>{t('{n} meals', { n: r.meals })}</small></span>
+                <span className={`amount ${r.balance < 0 ? 'error' : 'good'}`}><b>{rupees(Math.abs(r.balance))}</b>
+                  <small>{r.balance < 0 ? t('to pay') : t('gets back')}</small></span>
+                <ChevronDown size={16} className="arrow" />
+              </summary>
+              <div className="bill">
+                <h3>{t('Charges')}</h3>
+                <dl>{charges(r).map(([label, value]) => <Line key={label} label={label} value={value} />)}</dl>
+                <h3>{t('Paid')}</h3>
+                <dl>{payments(r).map(([label, value]) => <Line key={label} label={label} value={value} />)}</dl>
+              </div>
+            </details>
+          ))}
+        </article>
+      )}
+      {rows?.length > 0 && (
+        <>
           <div className="pair tools">
             <button onClick={share}><Share2 size={16} /> {t('Share to Arattai')}</button>
             <button onClick={whatsapp}><MessageCircle size={16} /> {t('Share to WhatsApp')}</button>
@@ -104,37 +171,6 @@ export default function Hisab({ me }) {
         </>
       )}
       {message && <p className="muted" role="status">{message}</p>}
-      {rows?.map((r) => (
-        <article key={r.member_id}>
-          <h2>{r.member_id === me.id ? `${r.name} (${t('you')})` : r.name}</h2>
-          <p className={r.balance < 0 ? 'error' : 'good'}>
-            {r.balance < 0 ? t('Has to pay {x}', { x: rupees(-r.balance) }) : t('Gets back {x}', { x: rupees(r.balance) })}
-          </p>
-          <details>
-            <summary>{t('Breakdown')}</summary>
-            <dl>
-              <dt>{t('{n} meals', { n: r.meals })}</dt><dd>{rupees(r.meal_cost)}</dd>
-              <dt>{t('{n} guest meals', { n: r.guest_meals })}</dt><dd>{rupees(r.guest_cost)}</dd>
-              {r.separate ? (
-                <>
-                  <dt>{t('Establishment fee')}</dt><dd>{rupees(r.fee)}</dd>
-                  {Number(r.est_back) !== 0 && <><dt>{r.est_back > 0 ? t('Leftover back') : t('Establishment shortfall')}</dt><dd>{rupees(Math.abs(r.est_back))}</dd></>}
-                  <dt>{t('Share of bills')}</dt><dd>{rupees(r.other_share)}</dd>
-                  <dt>{t('Gave for meals')}</dt><dd>{rupees(r.meal_paid)}</dd>
-                  <dt>{t('Gave for establishment')}</dt><dd>{rupees(r.est_paid)}</dd>
-                  <dt>{t('Gave for bills')}</dt><dd>{rupees(r.bills_paid)}</dd>
-                </>
-              ) : (
-                <>
-                  <dt>{t('Other costs')}</dt><dd>{rupees(r.other_share)}</dd>
-                  <dt>{t('Gave')}</dt><dd>{rupees(r.paid)}</dd>
-                </>
-              )}
-              {r.opening !== 0 && <><dt>{r.opening > 0 ? t('Carried extra') : t('Carried due')}</dt><dd>{rupees(Math.abs(r.opening))}</dd></>}
-            </dl>
-          </details>
-        </article>
-      ))}
       {rows && current.isManager && (
         <article>
           <h2>{t('Month closing')}</h2>

@@ -145,3 +145,19 @@ article.duty li button.give { margin: 0; padding: .25rem .6rem; font-size: .8rem
 article.duty button.shuffle { display: flex; align-items: center; gap: .35rem; margin: .6rem auto 0; padding: .2rem; font-size: .85rem; color: var(--muted); }
 button.ask-late { width: 100%; }
 article.late { display: grid; gap: .4rem; box-shadow: 0 0 0 2px #e9a93a; }
+
+.mybalance { background: var(--dark); color: #fff; border-radius: 1rem; padding: 1rem; margin-bottom: .6rem; }
+.mybalance.due { background: #8f3b23; }
+.mybalance small { display: block; color: #e3edde; } .mybalance b { font-size: 2rem; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: .75rem; }
+.stats div { background: var(--soft); border-radius: .8rem; padding: .6rem .8rem; } .stats small { display: block; } .stats b { font-size: 1.2rem; }
+article.people summary { display: flex; align-items: center; gap: .65rem; list-style: none; padding: .65rem 0; color: var(--text); }
+article.people summary::-webkit-details-marker { display: none; }
+article.people details + details { border-top: 1px solid var(--soft); }
+.people .face { width: 2.4rem; height: 2.4rem; background: var(--soft); color: var(--dark); font-size: .8rem; }
+.people .who { flex: 1; min-width: 0; } .people .who b, .people .who small, .people .amount b, .people .amount small { display: block; }
+.people .who small { color: var(--muted); } .people .amount { text-align: right; }
+.people summary .arrow { flex: none; color: var(--muted); transition: transform .2s; } .people details[open] .arrow { transform: rotate(180deg); }
+.bill { background: #f7f8f3; border-radius: .8rem; padding: .25rem .8rem .6rem; margin-bottom: .6rem; }
+.bill h3 { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: .6rem 0 .2rem; }
+.bill dl { margin: 0; }
