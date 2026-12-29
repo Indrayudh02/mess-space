@@ -17,6 +17,18 @@ export default function Plan({ me, plan, reloadPlan }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const link = plan?.upi && upiLink(plan.upi, plan.payee, plan.price)
+  // the owner's own QR picture, if uploaded, is shown in place of the generated one
+  const picture = plan?.qr ? supabase.storage.from('qr').getPublicUrl(plan.qr).data.publicUrl : qr
+
+  async function upload(e) {
+    const file = e.target.files[0]
+    if (!file) return
+    setBusy(true)
+    const path = `${me.mess_id}/owner-${crypto.randomUUID()}`
+    const { error } = await supabase.storage.from('qr').upload(path, file)
+    if (error) { setError(error.message); setBusy(false) }
+    else await run('set_owner_qr', { path }, t('Saved.'))
+  }
 
   useEffect(() => {
     if (!link) return
@@ -76,15 +88,19 @@ export default function Plan({ me, plan, reloadPlan }) {
             <p className="muted">{t('Payment {utr} is waiting to be checked.', { utr: plan.last.utr })}</p>
           ) : !plan.can_pay ? (
             <p className="muted">{t('The admin or monthly manager can renew the plan.')}</p>
-          ) : !plan.upi ? (
+          ) : !plan.upi && !plan.qr ? (
             <p className="muted">{t('Payments are not set up yet.')}</p>
           ) : (
             <article>
               <h2>{t('Renew for one month')}</h2>
               {plan.last?.status === 'rejected' && <p className="error">{t('Your last payment could not be matched. Check the ID and send it again.')}</p>}
-              {qr && <img className="qr" src={qr} alt={t('Payment QR')} />}
-              <p><a href={link}>{t('Pay {x} with a UPI app', { x: rupees(plan.price) })}</a></p>
-              <p className="muted">UPI: {plan.upi}</p>
+              {picture && <img className="qr" src={picture} alt={t('Payment QR')} />}
+              {link ? (
+                <>
+                  <p><a href={link}>{t('Pay {x} with a UPI app', { x: rupees(plan.price) })}</a></p>
+                  <p className="muted">UPI: {plan.upi}</p>
+                </>
+              ) : <p>{t('Pay {x} by scanning this QR.', { x: rupees(plan.price) })}</p>}
               <form onSubmit={send}>
                 <input required minLength={8} maxLength={35} value={utr} onChange={(e) => setUtr(e.target.value)}
                   placeholder={t('UPI transaction ID (UTR)')} aria-label={t('UPI transaction ID (UTR)')} />
@@ -104,6 +120,18 @@ export default function Plan({ me, plan, reloadPlan }) {
               <input value={payee} onChange={(e) => setPayee(e.target.value)} placeholder={t('Name shown to payers')} aria-label={t('Name shown to payers')} />
               <button disabled={busy}>{t('Save')}</button>
             </form>
+            <h2>{t('Payment QR')}</h2>
+            {picture ? (
+              <>
+                <img className="qr" src={picture} alt={t('Payment QR')} />
+                <p className="muted">{plan.qr ? t('Your uploaded QR. Payers see this one.') : t('Made from your UPI ID. Payers see it with their amount filled in.')}</p>
+              </>
+            ) : <p className="muted">{t('Save your UPI ID to make a QR, or upload your own.')}</p>}
+            <label className="file">{plan.qr ? t('Change QR') : t('Upload my own QR')}
+              <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={upload} />
+            </label>
+            {plan.qr && <button type="button" className="link" disabled={busy}
+              onClick={() => run('set_owner_qr', { path: null }, t('Saved.'))}>{t('Remove my QR')}</button>}
           </article>
           {rows.length === 0 && <p className="muted">{t('No payments yet.')}</p>}
           {rows.map((r) => (

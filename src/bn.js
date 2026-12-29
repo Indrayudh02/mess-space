@@ -425,4 +425,10 @@ export default {
   "rejected": "বাতিল",
   "Plan ended: the app is view-only. Tap to renew.": "প্ল্যান শেষ: এখন শুধু দেখা যাবে। রিনিউ করতে চাপুন।",
   "Plan ends in {n} day(s). Tap to renew.": "আর {n} দিনে প্ল্যান শেষ। রিনিউ করতে চাপুন।",
+  "Pay {x} by scanning this QR.": "এই QR স্ক্যান করে {x} দিন।",
+  "Your uploaded QR. Payers see this one.": "আপনার আপলোড করা QR। পেমেন্টকারীরা এটাই দেখবেন।",
+  "Made from your UPI ID. Payers see it with their amount filled in.": "আপনার UPI আইডি থেকে তৈরি। পেমেন্টকারীরা টাকার অঙ্কসহ দেখবেন।",
+  "Save your UPI ID to make a QR, or upload your own.": "QR বানাতে UPI আইডি সেভ করুন, বা নিজেরটা আপলোড করুন।",
+  "Upload my own QR": "নিজের QR আপলোড করুন",
+  "Remove my QR": "আমার QR সরান",
 }
