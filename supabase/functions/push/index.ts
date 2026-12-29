@@ -19,6 +19,8 @@ const TEXT: Record<string, Record<string, (a: string, b: string) => string>> = {
     late: (a) => `A late ${a.toLowerCase()} off request is waiting for you`,
     late_yes: (a) => `${a} is now off: your late request was approved`,
     late_no: (a) => `${a}: your late request was rejected`,
+    due: (a) => `Payment reminder: you have to pay ₹${a}`,
+    notice: (a, b) => `${b}: ${a}`,
   },
   bn: {
     cutoff: (a) => `${a}: কাট-অফের আর এক ঘণ্টাও বাকি নেই`,
@@ -29,6 +31,8 @@ const TEXT: Record<string, Record<string, (a: string, b: string) => string>> = {
     late: (a) => `${a} দেরিতে বন্ধ করার একটি অনুরোধ অপেক্ষায়`,
     late_yes: (a) => `${a} বন্ধ হয়েছে: আপনার অনুরোধ অনুমোদিত`,
     late_no: (a) => `${a}: আপনার অনুরোধ বাতিল হয়েছে`,
+    due: (a) => `পেমেন্ট মনে করিয়ে দেওয়া: আপনাকে ₹${a} দিতে হবে`,
+    notice: (a, b) => `${b}: ${a}`,
   },
 }
 
@@ -56,7 +60,8 @@ Deno.serve(async (req) => {
     for (const s of subs ?? []) {
       const lang = s.lang === 'bn' ? 'bn' : 'en'
       const word = (x: string) => WORDS[lang][x] ?? x ?? ''
-      const body = TEXT[lang][n.code](word(n.a), word(n.b))
+      const [a, b] = n.code === 'notice' ? [n.a, n.b] : [word(n.a), word(n.b)]
+      const body = TEXT[lang][n.code](a, b)
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },

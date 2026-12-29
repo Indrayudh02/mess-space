@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ShoppingBasket, Zap, Droplet, Receipt, Wheat, ChefHat, Trash2 } from 'lucide-react'
+import { ShoppingBasket, Zap, Droplet, Receipt, Wheat, ChefHat, Trash2, Megaphone } from 'lucide-react'
 import { supabase } from './supabase'
 import { niceDate } from './ui'
 import { indiaDate, isPast } from './dates'
@@ -47,16 +47,26 @@ export default function Home({ me, go }) {
         .gte('spent_on', since).lte('spent_on', end).order('spent_on', { ascending: false }),
       supabase.from('deposits').select('amount').eq('mess_id', me.mess_id).eq('approved', true)
         .gte('paid_on', since).lte('paid_on', end),
-      supabase.from('members').select('id, name').eq('mess_id', me.mess_id),
+      supabase.from('members').select('id, name, joined_on, left_on').eq('mess_id', me.mess_id),
+      supabase.from('meals').select('member_id, slot, is_on, guests').eq('mess_id', me.mess_id).eq('meal_date', today),
+      supabase.from('daily_menu').select('slot, dish').eq('mess_id', me.mess_id).eq('meal_date', today),
+      supabase.from('notices').select('id, body, member_id').eq('mess_id', me.mess_id).order('created_at', { ascending: false }).limit(2),
       ...DUTIES.map(([duty]) => supabase.rpc('current_turn', { m: me.mess_id, duty })),
     ])
     const failed = q.find((r) => r.error)
     if (failed) return setError(failed.error.message)
-    const [meals, hisab, opening, expenses, deposits, members, ...turns] = q.map((r) => r.data)
+    const [meals, hisab, opening, expenses, deposits, members, everyone, menu, notices, ...turns] = q.map((r) => r.data)
     const total = (list) => list.reduce((n, x) => n + Number(x.amount), 0)
     const mine = (list, key) => Number(list.find((r) => r.member_id === me.id)?.[key] ?? 0)
     setData({
-      meals, members, turns,
+      meals, members, turns, menu, notices,
+      // a meal counts unless it was switched off; guests are added on top
+      plates: Object.fromEntries(['lunch', 'dinner'].map((slot) => [slot, members
+        .filter((m) => m.joined_on <= today && (!m.left_on || m.left_on >= today))
+        .reduce((n, m) => {
+          const row = everyone.find((x) => x.member_id === m.id && x.slot === slot)
+          return n + (row ? Number(row.is_on) + row.guests : 1)
+        }, 0)])),
       balance: mine(hisab, 'balance') + mine(opening, 'amount'),
       fund: total(deposits) - total(expenses.filter((x) => x.approved && !x.paid_by)),
       recent: expenses.filter((x) => x.approved).slice(0, 3),
@@ -77,7 +87,7 @@ export default function Home({ me, go }) {
   }
 
   if (!data) return error ? <p className="error">{error}</p> : <p>{t('Loading…')}</p>
-  const { meals, members, turns, balance, fund, recent } = data
+  const { meals, members, turns, balance, fund, recent, menu, notices, plates } = data
   const [hello, line] = greeting()
 
   return (
@@ -99,6 +109,25 @@ export default function Home({ me, go }) {
         <strong>{rupees(Math.abs(balance))}</strong>
         <span>{t('This month so far')} · {fund < 0 ? t('fund short by {x}', { x: rupees(-fund) }) : t('fund left {x}', { x: rupees(fund) })}</span>
       </div>
+
+      <h2>{t('Cooking today')}</h2>
+      {['lunch', 'dinner'].map((slot) => (
+        <button className="item" key={slot} onClick={() => go('Meals')}>
+          <span className="icon"><ChefHat size={18} /></span>
+          <span><span className="cap">{t(slot)}</span>
+            <small>{menu.find((x) => x.slot === slot)?.dish ?? t('Menu not written yet')}</small></span>
+          <b>{t('{n} meals', { n: plates[slot] })}</b>
+        </button>
+      ))}
+
+      <h2>{t('Notice board')}</h2>
+      {notices.map((x) => (
+        <button className="item" key={x.id} onClick={() => go('Notices')}>
+          <span className="icon"><Megaphone size={18} /></span>
+          <span>{x.body}<small>{members.find((m) => m.id === x.member_id)?.name}</small></span>
+        </button>
+      ))}
+      <button type="button" className="link" onClick={() => go('Notices')}>{notices.length ? t('All notices') : t('Post a notice')}</button>
 
       <h2>{t("Today's meals")}</h2>
       <div className="pair">

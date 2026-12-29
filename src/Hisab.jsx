@@ -80,6 +80,13 @@ export default function Hisab({ me }) {
     setBusy(false)
   }
 
+  async function remind() {
+    if (!(await ask(t('Send a payment reminder to everyone who has to pay?'), t('Send')))) return
+    const { data, error } = await supabase.rpc('remind_dues', { m: me.mess_id })
+    setMessage(error ? error.message
+      : data ? t('Reminder sent to {n}. It arrives within 5 minutes.', { n: data }) : t('Already reminded today.'))
+  }
+
   async function share() {
     const text = summary(me.messes.name, month, current.data, !!current.closed)
     try {
@@ -169,6 +176,9 @@ export default function Hisab({ me }) {
             <button disabled={busy} onClick={pdf}><FileDown size={16} /> {t('PDF report')}</button>
           </div>
         </>
+      )}
+      {rows?.length > 0 && current.isManager && month === thisMonth() && rows.some((r) => r.balance <= -1 && r.member_id !== me.id) && (
+        <button onClick={remind}>🔔 {t('Remind everyone who has to pay')}</button>
       )}
       {message && <p className="muted" role="status">{message}</p>}
       {rows && current.isManager && (
