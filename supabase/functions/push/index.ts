@@ -16,6 +16,9 @@ const TEXT: Record<string, Record<string, (a: string, b: string) => string>> = {
     off: (a, b) => `The ${a} is off today (${b.toLowerCase()})`,
     deposit: () => 'A payment is waiting for your approval',
     expense: () => 'A bazar entry is waiting for your approval',
+    late: (a) => `A late ${a.toLowerCase()} off request is waiting for you`,
+    late_yes: (a) => `${a} is now off: your late request was approved`,
+    late_no: (a) => `${a}: your late request was rejected`,
   },
   bn: {
     cutoff: (a) => `${a}: কাট-অফের আর এক ঘণ্টাও বাকি নেই`,
@@ -23,6 +26,9 @@ const TEXT: Record<string, Record<string, (a: string, b: string) => string>> = {
     off: (a, b) => `আজ ${a} আসবে না (${b})`,
     deposit: () => 'একটি পেমেন্ট আপনার অনুমোদনের অপেক্ষায়',
     expense: () => 'একটি বাজারের হিসাব আপনার অনুমোদনের অপেক্ষায়',
+    late: (a) => `${a} দেরিতে বন্ধ করার একটি অনুরোধ অপেক্ষায়`,
+    late_yes: (a) => `${a} বন্ধ হয়েছে: আপনার অনুরোধ অনুমোদিত`,
+    late_no: (a) => `${a}: আপনার অনুরোধ বাতিল হয়েছে`,
   },
 }
 

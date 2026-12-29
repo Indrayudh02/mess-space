@@ -24,7 +24,7 @@ export const PAGES = {
     ['Your choices', `To correct or delete your data, ask your mess admin or write to ${CONTACT}.`],
   ],
   'Help & FAQ': [
-    ['Why can’t I change my meal?', 'The cut-off time has passed.'],
+    ['Why can’t I change my meal?', 'The cut-off time has passed. If your mess allows late requests, you can ask within one hour and the monthly manager decides.'],
     ['Why can’t I add bazar?', 'Only the person with the bazar turn can, and only for today. The manager must approve it before it counts.'],
     ['How is the meal rate worked out?', 'Approved bazar spending divided by all members’ meals. Guest money is first taken off unless your mess adds it to the establishment leftover. The admin sets this under Settings, Hisab rules.'],
     ['Going home for a few days?', 'Use “Going away?” on the Meals tab.'],

@@ -4,6 +4,7 @@ import { indiaDate, isPast } from './dates'
 import Away from './Away.jsx'
 import { t } from './i18n'
 import Plate from './Plate.jsx'
+import LateRequests, { AskLate, useLate } from './LateRequests.jsx'
 
 const SLOTS = ['lunch', 'dinner']
 
@@ -28,6 +29,8 @@ export default function Meals({ me }) {
     setRows(r.data)
     setLeave(off.data)
   }, [me, date])
+
+  const late = useLate(me, load)
 
   useEffect(() => {
     setRows(null)
@@ -59,6 +62,8 @@ export default function Meals({ me }) {
         <button className={day === 1 ? 'on' : ''} onClick={() => setDay(1)}>{t('Tomorrow')}</button>
       </div>
       {error && <p className="error">{error}</p>}
+      {late.error && <p className="error">{late.error}</p>}
+      <LateRequests me={me} late={late} />
       {rows && leave.length > 0 && (
         <p className="error">{day === 0 ? t('Today') : t('Tomorrow')}: {leave.map((x) =>
           t('{staff} off ({shift})', { staff: t(x.staff), shift: x.shift === 'day' ? t('Whole day') : t(x.shift) })).join(', ')}</p>
@@ -76,6 +81,7 @@ export default function Meals({ me }) {
             <small>{passed ? t('Cut-off passed') : t('Change before {time}', { time: cutoff.slice(0, 5) })}</small>
             <Plate on={mine.is_on} disabled={locked} label={t('My meal')}
               onClick={() => save(slot, { is_on: !mine.is_on })} />
+            {day === 0 && passed && <AskLate me={me} late={late} slot={slot} date={date} cutoff={cutoff} on={mine.is_on} />}
             <div className="row">
               <span>{t('My guests (₹{rate} each)', { rate: Number(me.messes.guest_rate) })}</span>
               <button disabled={locked || mine.guests === 0}

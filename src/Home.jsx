@@ -6,6 +6,7 @@ import { indiaDate, isPast } from './dates'
 import { range, rupees, thisMonth } from './money'
 import { t } from './i18n'
 import Plate from './Plate.jsx'
+import { useLate } from './LateRequests.jsx'
 
 const DUTIES = [['cooking', ChefHat], ['bazar', ShoppingBasket], ['garbage', Trash2]]
 const ICONS = { bazar: ShoppingBasket, electricity: Zap, water: Droplet, establishment: Wheat, salary: ChefHat, other: Receipt }
@@ -26,6 +27,7 @@ const NUDGE = {
 }
 
 export default function Home({ me, go }) {
+  const late = useLate(me)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -82,6 +84,11 @@ export default function Home({ me, go }) {
     <section>
       <h1>{hello}, {me.name.split(' ')[0]}!</h1>
       <p className="muted">{line}</p>
+      {late.manager === me.id && late.rows.some((r) => r.status === 'pending') && (
+        <button className="myturn" onClick={() => go('Meals')}>
+          <b>{t('Late meal requests waiting: {n}', { n: late.rows.filter((r) => r.status === 'pending').length })}</b>
+        </button>
+      )}
       {DUTIES.map(([duty, Icon], i) => turns[i] === me.id && (
         <button className="myturn" key={duty} onClick={() => go('Duties')}><Icon size={22} /><b>{t(NUDGE[duty])}</b></button>
       ))}
