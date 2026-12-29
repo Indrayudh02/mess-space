@@ -166,3 +166,23 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .7rem; b
 .notice-body { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0; }
 .dish p { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin: .4rem 0; overflow-wrap: anywhere; }
 .dish input { flex: 1; min-width: 0; }
+
+/* motion: only when the phone has not asked for less of it */
+@media (prefers-reduced-motion: no-preference) {
+  /* cards arrive one after another */
+  section > article, section > .item, section > .hero, section > .mybalance, section > .stats, section > .myturn, section > .pair {
+    animation: rise .35s cubic-bezier(.2,.8,.3,1) backwards; }
+  section > :nth-child(3) { animation-delay: .04s; } section > :nth-child(4) { animation-delay: .08s; }
+  section > :nth-child(5) { animation-delay: .12s; } section > :nth-child(6) { animation-delay: .16s; }
+  section > :nth-child(7) { animation-delay: .2s; } section > :nth-child(n+8) { animation-delay: .24s; }
+  button:not(:disabled):active { transform: scale(.95); }
+  nav button.on svg { animation: hop .4s ease-out; }
+  .myturn svg { animation: wiggle 2.4s ease-in-out infinite; }
+  header .bell:hover svg, header .bell:active svg { animation: wiggle .8s ease-in-out; }
+  details[open] > :not(summary) { animation: rise .25s ease-out; }
+  .plate.full svg { animation: serve .45s cubic-bezier(.3,1.5,.5,1); }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes hop { 40% { transform: translateY(-5px) scale(1.15); } }
+@keyframes wiggle { 0%, 60%, 100% { transform: rotate(0); } 68% { transform: rotate(-14deg); } 76% { transform: rotate(11deg); } 84% { transform: rotate(-6deg); } 92% { transform: rotate(3deg); } }
+@keyframes serve { from { transform: rotate(-25deg) scale(.85); } }

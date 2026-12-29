@@ -5,6 +5,7 @@ import { niceDate } from './ui'
 import { indiaDate, isPast } from './dates'
 import { range, rupees, thisMonth } from './money'
 import { t } from './i18n'
+import CountUp from './CountUp.jsx'
 import Plate from './Plate.jsx'
 import { useLate } from './LateRequests.jsx'
 
@@ -106,7 +107,7 @@ export default function Home({ me, go }) {
 
       <div className="hero">
         <span>{balance < 0 ? t('You have to pay') : t('You get back')}</span>
-        <strong>{rupees(Math.abs(balance))}</strong>
+        <strong><CountUp value={Math.abs(balance)} /></strong>
         <span>{t('This month so far')} · {fund < 0 ? t('fund short by {x}', { x: rupees(-fund) }) : t('fund left {x}', { x: rupees(fund) })}</span>
       </div>
 

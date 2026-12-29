@@ -5,6 +5,7 @@ import { range, rupees, thisMonth } from './money'
 import { ask, niceDate } from './ui'
 import { indiaDate } from './dates'
 import { t } from './i18n'
+import CountUp from './CountUp.jsx'
 import { summary, downloadPdf, monthName } from './report'
 import MonthPicker from './MonthPicker.jsx'
 import Wrapped from './Wrapped.jsx'
@@ -136,7 +137,7 @@ export default function Hisab({ me }) {
           {mine && (
             <div className={`mybalance ${mine.balance < 0 ? 'due' : ''}`}>
               <small>{mine.balance < 0 ? t('You have to pay') : t('You get back')}</small>
-              <b>{rupees(Math.abs(mine.balance))}</b>
+              <b><CountUp value={Math.abs(mine.balance)} /></b>
             </div>
           )}
           <div className="stats">
