@@ -21,6 +21,9 @@ const TEXT: Record<string, Record<string, (a: string, b: string) => string>> = {
     late_no: (a) => `${a}: your late request was rejected`,
     due: (a) => `Payment reminder: you have to pay ₹${a}`,
     notice: (a, b) => `${b}: ${a}`,
+    sub: (a) => `A subscription payment of ₹${a} is waiting for you`,
+    sub_yes: () => 'Your mess plan is renewed',
+    sub_no: () => 'Your plan payment could not be matched',
   },
   bn: {
     cutoff: (a) => `${a}: কাট-অফের আর এক ঘণ্টাও বাকি নেই`,
@@ -33,6 +36,9 @@ const TEXT: Record<string, Record<string, (a: string, b: string) => string>> = {
     late_no: (a) => `${a}: আপনার অনুরোধ বাতিল হয়েছে`,
     due: (a) => `পেমেন্ট মনে করিয়ে দেওয়া: আপনাকে ₹${a} দিতে হবে`,
     notice: (a, b) => `${b}: ${a}`,
+    sub: (a) => `₹${a} সাবস্ক্রিপশন পেমেন্ট আপনার অপেক্ষায়`,
+    sub_yes: () => 'আপনার মেসের প্ল্যান রিনিউ হয়েছে',
+    sub_no: () => 'আপনার প্ল্যানের পেমেন্ট মেলানো যায়নি',
   },
 }
 

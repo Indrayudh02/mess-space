@@ -4,20 +4,21 @@ import { t, lang } from './i18n'
 import NewPassword from './NewPassword.jsx'
 
 const CONTACT = 'deyindrayudh2@gmail.com'
-const UPDATED = '28 December 2026'
+const UPDATED = '30 December 2026'
 
 export const PAGES = {
   'Terms & Conditions': [
     ['Using Mess Space', 'Mess Space helps a shared mess record meals, duties and expenses. By creating an account you accept these terms.'],
     ['Your account', 'Give a real email, keep your password private and join only a mess you belong to.'],
-    ['Entries and money', 'Members are responsible for what they enter. The admin and monthly manager approve and correct entries. Mess Space does not receive, hold or transfer money: payments happen directly in your UPI app. Check balances before paying.'],
+    ['Entries and money', 'Members are responsible for what they enter. The admin and monthly manager approve and correct entries. Mess Space does not receive, hold or transfer your mess money: those payments happen directly in your UPI app. Check balances before paying.'],
+    ['Subscription', 'A new mess is free for 30 days. After that the plan costs ₹49 a month for up to 7 members and ₹10 for each extra member, paid by UPI to the operator and checked by hand. When a plan ends, records stay visible but cannot be added or changed until it is renewed. It does not renew or charge by itself. For a wrong or double payment, write to the contact address.'],
     ['Fair use', 'Do not try to access another mess, tamper with records or disrupt the service.'],
     ['No guarantee', 'The app is provided as it is, without warranty. It may have errors or be unavailable, so keep your own record of important payments.'],
     ['Changes', 'These terms may change. Continuing to use the app means you accept the updated terms.'],
   ],
   'Privacy Policy': [
-    ['What is stored', 'Your email, name, meals, guest meals, duties, away dates, expenses, deposits and any UPI transaction ID you type. If you turn on notifications, also the address used to reach your phone.'],
-    ['Who can see it', 'Members of your mess can see the mess records. The operator of the app can access the database to run and fix it.'],
+    ['What is stored', 'Your email, name, meals, guest meals, duties, away dates, expenses, deposits and any UPI transaction ID you type, including for the subscription. If you turn on notifications, also the address used to reach your phone.'],
+    ['Who can see it', 'Members of your mess can see the mess records. For subscription payments the operator sees the mess name, sender, member count and transaction ID. The operator of the app can access the database to run and fix it.'],
     ['Payment QR', 'The uploaded QR image is reachable by anyone who has its link.'],
     ['Services used', 'Supabase stores the data (Mumbai region), Cloudflare hosts the app, Gmail sends password reset emails and your browser’s push service (usually Google) delivers notifications.'],
     ['On your device', 'Your login and which notifications you have seen are saved in the browser. There are no ads or tracking tools added by us.'],

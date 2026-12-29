@@ -19,10 +19,11 @@ import Duties from './Duties.jsx'
 import Notify from './Notify.jsx'
 import Home from './Home.jsx'
 import Notices from './Notices.jsx'
+import Plan from './Plan.jsx'
 import { House, Utensils, ClipboardList, Wallet, Menu, ChevronLeft } from 'lucide-react'
 import { t } from './i18n'
 
-const TABS = { Home, Notices, Meals, Duties, Money, Hisab, Members, Settings, Info }
+const TABS = { Home, Notices, Meals, Duties, Money, Hisab, Members, Settings, Info, Plan }
 const BAR = [['Home', House], ['Meals', Utensils], ['Duties', ClipboardList], ['Money', Wallet], ['More', Menu]]
 
 export default function App() {
@@ -64,6 +65,15 @@ function Shell({ userId }) {
   const [tab, setTab] = useState('Home')
   const [tour, setTour] = useState(false)
   const [error, setError] = useState('')
+  const [plan, setPlan] = useState(null)
+
+  const messId = me?.mess_id
+  const loadPlan = useCallback(async () => {
+    if (!messId) return
+    const { data } = await supabase.rpc('plan_info', { m: messId })
+    if (data) setPlan(data)
+  }, [messId])
+  useEffect(() => { loadPlan() }, [loadPlan])
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -98,7 +108,7 @@ function Shell({ userId }) {
     window.scrollTo(0, 0)
   }
   const initials = me.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
-  const active = ['Notices', 'Hisab', 'Members', 'Settings', 'Info'].includes(tab) ? 'More' : tab
+  const active = ['Notices', 'Hisab', 'Members', 'Settings', 'Info', 'Plan'].includes(tab) ? 'More' : tab
 
   return (
     <>
@@ -111,6 +121,11 @@ function Shell({ userId }) {
         <button className="avatar" aria-label={t('More')} onClick={() => go('More')}>{initials}</button>
       </header>
       <OfflineBar me={me} />
+      {tab !== 'Plan' && plan?.billing && !plan.free && (!plan.active || plan.days <= 5) && (
+        <button className="myturn" onClick={() => go('Plan')}>
+          <b>{!plan.active ? t('Plan ended: the app is view-only. Tap to renew.') : t('Plan ends in {n} day(s). Tap to renew.', { n: plan.days })}</b>
+        </button>
+      )}
       {tab === 'More' ? (
         <section>
           <h1>{t('More')}</h1>
@@ -118,6 +133,7 @@ function Shell({ userId }) {
           <button className="item" onClick={() => go('Notices')}>{t('Notice board')}</button>
           <button className="item" onClick={() => go('Hisab')}>{t('Monthly hisab')}</button>
           <button className="item" onClick={() => go('Members')}>{t('Members')}</button>
+          <button className="item" onClick={() => go('Plan')}>{t('Subscription')}</button>
           {me.is_admin && <button className="item" onClick={() => go('Settings')}>{t('Settings')}</button>}
           <button className="item" onClick={() => go('Info')}>{t('Help, terms and account')}</button>
           <button className="item" onClick={() => setTour(true)}>{t('App tour')}</button>
@@ -128,7 +144,7 @@ function Shell({ userId }) {
       ) : (
         <>
           {active === 'More' && <button className="back" onClick={() => window.history.back()}><ChevronLeft size={18} /> {t('Back')}</button>}
-          <Page me={me} go={go} reload={load} />
+          <Page me={me} go={go} reload={load} plan={plan} reloadPlan={loadPlan} />
         </>
       )}
       <nav>

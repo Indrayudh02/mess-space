@@ -5,7 +5,7 @@
 
 **Your mess, organised.** Meals, duties, bazar and hisab in one place.
 
-Free and open source.
+Open source. On the hosted app a new mess is free for 30 days, then ₹49 a month for up to 7 members (₹10 for each extra one). If you host your own copy, billing stays off.
 
 [**Open the app**](https://basonto-bilap.indrayudh1105.workers.dev) ·
 [**Download for Android**](https://github.com/Indrayudh02/mess-space/releases/latest/download/mess-space.apk)
