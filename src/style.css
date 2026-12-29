@@ -186,3 +186,12 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .7rem; b
 @keyframes hop { 40% { transform: translateY(-5px) scale(1.15); } }
 @keyframes wiggle { 0%, 60%, 100% { transform: rotate(0); } 68% { transform: rotate(-14deg); } 76% { transform: rotate(11deg); } 84% { transform: rotate(-6deg); } 92% { transform: rotate(3deg); } }
 @keyframes serve { from { transform: rotate(-25deg) scale(.85); } }
+
+.donelist h3 { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: .9rem 0 .2rem; }
+.donelist ul { list-style: none; margin: 0; padding: 0; }
+.donelist li { display: flex; align-items: center; gap: .7rem; padding: .55rem 0; border: 0; }
+.donelist li + li { border-top: 1px solid var(--soft); }
+.donelist .icon { flex: none; width: 2.2rem; height: 2.2rem; border-radius: .7rem; display: grid; place-items: center; background: var(--soft); color: var(--dark); }
+.donelist .icon.bazar { background: #f6e3b8; color: #6b4d00; } .donelist .icon.garbage { background: #e4e8ee; color: #3d4b63; }
+.donelist .who { flex: 1; min-width: 0; } .donelist .who b, .donelist .who small { display: block; }
+.donelist .who small, .donelist time { color: var(--muted); } .donelist time { font-size: .8rem; white-space: nowrap; }

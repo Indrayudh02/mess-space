@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 import { ask } from './ui'
 import { indiaDate } from './dates'
 import StaffLeave from './StaffLeave.jsx'
-import { locale } from './i18n'
+import DoneList from './DoneList.jsx'
 import { t } from './i18n'
 import { celebrate, spinWheel } from './fun'
 
@@ -157,13 +157,7 @@ export default function Duties({ me }) {
 
       {away.length > 0 && <p>{t('Away today (skipped)')}: {away.map(name).join(', ')}</p>}
       <StaffLeave me={me} isManager={isManager} />
-      {done.length > 0 && <h2>{t('Recently done')}</h2>}
-      <ul>
-        {done.map((d) => (
-          <li key={d.id}>{name(d.member_id)} · {t(d.kind)} <small>{new Date(d.done_at)
-            .toLocaleString(locale, { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></li>
-        ))}
-      </ul>
+      {done.length > 0 && <DoneList done={done} icons={ICONS} name={name} meId={me.id} />}
     </section>
   )
 }

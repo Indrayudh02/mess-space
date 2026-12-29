@@ -431,4 +431,7 @@ export default {
   "Save your UPI ID to make a QR, or upload your own.": "QR বানাতে UPI আইডি সেভ করুন, বা নিজেরটা আপলোড করুন।",
   "Upload my own QR": "নিজের QR আপলোড করুন",
   "Remove my QR": "আমার QR সরান",
+  "Yesterday": "গতকাল",
+  "Show more": "আরও দেখুন",
+  "Show less": "কম দেখুন",
 }
