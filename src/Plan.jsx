@@ -3,9 +3,7 @@ import { supabase } from './supabase'
 import { ask, niceDate } from './ui'
 import { rupees } from './money'
 import { t } from './i18n'
-
-export const upiLink = (upi, payee, amount) =>
-  `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(payee || 'Mess Space')}&am=${amount}&cu=INR&tn=${encodeURIComponent('Mess Space plan')}`
+import { upiLink } from './upi'
 
 export default function Plan({ me, plan, reloadPlan }) {
   const [qr, setQr] = useState('')
@@ -16,7 +14,7 @@ export default function Plan({ me, plan, reloadPlan }) {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const link = plan?.upi && upiLink(plan.upi, plan.payee, plan.price)
+  const link = plan?.upi && upiLink(plan.upi, plan.payee || 'Mess Space', plan.price, 'Mess Space plan')
   // the owner's own QR picture, if uploaded, is shown in place of the generated one
   const picture = plan?.qr ? supabase.storage.from('qr').getPublicUrl(plan.qr).data.publicUrl : qr
 

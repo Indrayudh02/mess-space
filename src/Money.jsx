@@ -4,6 +4,7 @@ import { ask, niceDate } from './ui'
 import { indiaDate } from './dates'
 import { range, rupees, rulesFor, thisMonth } from './money'
 import PayQr from './PayQr.jsx'
+import UpiPay from './UpiPay.jsx'
 import History from './History.jsx'
 import { queueBazar } from './offline'
 import { ShoppingBasket, Zap, Droplet, Receipt, Wheat, ChefHat } from 'lucide-react'
@@ -298,6 +299,7 @@ export default function Money({ me }) {
 
       {view === 'Pay' && (
         <>
+          <UpiPay me={me} isManager={isManager} />
           <PayQr me={me} isManager={isManager} />
           {!closed && depositForm}
         </>

@@ -201,3 +201,9 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .7rem; b
 .hero.month li b, .hero.month li small { display: block; } .hero.month li small { opacity: .8; }
 .hero.month em { font-style: normal; font-weight: 600; white-space: nowrap; font-size: .85rem; background: rgb(255 255 255 / .15); border-radius: 2rem; padding: .2rem .65rem; }
 .hero.month em.due { background: #ffe1d6; color: #8f2d14; }
+
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+section .chips button { width: auto; margin: 0; padding: .4rem .8rem; border-radius: 2rem; font-size: .85rem; background: var(--soft); color: var(--dark); }
+section .chips button.on { background: var(--dark); color: #fff; }
+.chips ~ input { width: 100%; box-sizing: border-box; }
+.paylink { display: flex; justify-content: center; align-items: center; gap: .5rem; padding: .85rem; border-radius: .8rem; background: var(--dark); color: #fff; font-weight: 600; text-decoration: none; margin-top: .5rem; }
