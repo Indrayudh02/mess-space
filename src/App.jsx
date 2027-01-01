@@ -13,6 +13,7 @@ import AppVersion from './AppVersion.jsx'
 import LangSwitch from './LangSwitch.jsx'
 import Intro from './Intro.jsx'
 import { signOut } from './push'
+import { useLive } from './live'
 import Money from './Money.jsx'
 import Hisab from './Hisab.jsx'
 import Duties from './Duties.jsx'
@@ -85,6 +86,16 @@ function Shell({ userId }) {
   }, [userId])
 
   useEffect(() => { load() }, [load])
+
+  // a fresh "me" makes the open screen read its data again; a failed try changes nothing
+  const refresh = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('members').select('*, messes(*)')
+      .eq('user_id', userId).is('left_on', null).limit(1)
+    if (!error) setMe(data[0] ?? null)
+    loadPlan()
+  }, [userId, loadPlan])
+  useLive(refresh)
 
   useEffect(() => {
     const back = (e) => setTab(e.state?.tab ?? 'Home')

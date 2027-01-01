@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { t } from './i18n'
 
@@ -6,6 +6,7 @@ export default function PayQr({ me, isManager }) {
   const [path, setPath] = useState(me.messes.qr_path)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useEffect(() => { setPath(me.messes.qr_path) }, [me.messes.qr_path])
   const url = path && supabase.storage.from('qr').getPublicUrl(path).data.publicUrl
 
   async function upload(e) {

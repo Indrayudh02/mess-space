@@ -38,7 +38,7 @@ export default function Plan({ me, plan, reloadPlan }) {
     const { data, error } = await supabase.rpc('owner_payments')
     if (error) return setError(error.message)
     setRows(data)
-  }, [plan?.owner])
+  }, [plan?.owner, me])
 
   useEffect(() => { reloadPlan() }, [reloadPlan])
   useEffect(() => { loadRows() }, [loadRows])

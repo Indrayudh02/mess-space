@@ -8,8 +8,8 @@ import { t } from './i18n'
 // pay the mess from a UPI app; the manager says which UPI ID receives it
 export default function UpiPay({ me, isManager }) {
   const [saved, setSaved] = useState(null)
-  const [id, setId] = useState('')
-  const [name, setName] = useState('')
+  const [id, setId] = useState(null)
+  const [name, setName] = useState(null)
   const [editing, setEditing] = useState(false)
   const [amount, setAmount] = useState('')
   const [dues, setDues] = useState([])
@@ -25,8 +25,6 @@ export default function UpiPay({ me, isManager }) {
     ]).then(([mess, hisab, opening]) => {
       if (mess.error) return setError(mess.error.message)
       setSaved(mess.data)
-      setId(mess.data.upi_id ?? '')
-      setName(mess.data.upi_name ?? '')
       const r = hisab.data?.find((x) => x.member_id === me.id)
       if (!r) return
       const carried = Number(opening.data?.find((x) => x.member_id === me.id)?.amount ?? 0)
@@ -41,15 +39,21 @@ export default function UpiPay({ me, isManager }) {
     })
   }, [me])
 
+  // what is being typed wins over what is saved, so a refresh cannot wipe it
+  const typedId = id ?? saved?.upi_id ?? ''
+  const typedName = name ?? saved?.upi_name ?? ''
+
   async function save(e) {
     e.preventDefault()
-    const next = { upi_id: id.trim() || null, upi_name: name.trim() || null }
+    const next = { upi_id: typedId.trim() || null, upi_name: typedName.trim() || null }
     if (next.upi_id && !UPI_ID.test(next.upi_id)) return setError(t('That does not look like a UPI ID'))
     const res = await supabase.from('messes').update(next).eq('id', me.mess_id).select('id')
     if (res.error || !res.data.length) return setError(res.error?.message ?? t('Not allowed to change this'))
     setSaved(next)
     setError('')
     setEditing(false)
+    setId(null)
+    setName(null)
   }
 
   async function copy() {
@@ -90,9 +94,9 @@ export default function UpiPay({ me, isManager }) {
       )}
       {isManager && (editing || !saved.upi_id ? (
         <form onSubmit={save}>
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={t('UPI ID that receives the money')}
+          <input value={typedId} onChange={(e) => setId(e.target.value)} placeholder={t('UPI ID that receives the money')}
             aria-label={t('UPI ID that receives the money')} autoCapitalize="none" spellCheck={false} />
-          <input value={name} maxLength={50} onChange={(e) => setName(e.target.value)}
+          <input value={typedName} maxLength={50} onChange={(e) => setName(e.target.value)}
             placeholder={t('Name on that UPI account')} aria-label={t('Name on that UPI account')} />
           <button>{t('Save')}</button>
         </form>
