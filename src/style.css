@@ -195,3 +195,9 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .7rem; b
 .donelist .icon.bazar { background: #f6e3b8; color: #6b4d00; } .donelist .icon.garbage { background: #e4e8ee; color: #3d4b63; }
 .donelist .who { flex: 1; min-width: 0; } .donelist .who b, .donelist .who small { display: block; }
 .donelist .who small, .donelist time { color: var(--muted); } .donelist time { font-size: .8rem; white-space: nowrap; }
+
+.hero.month ul { list-style: none; margin: .6rem 0; padding: 0; width: 100%; }
+.hero.month li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .55rem 0; border: 0; border-top: 1px solid rgb(255 255 255 / .18); }
+.hero.month li b, .hero.month li small { display: block; } .hero.month li small { opacity: .8; }
+.hero.month em { font-style: normal; font-weight: 600; white-space: nowrap; font-size: .85rem; background: rgb(255 255 255 / .15); border-radius: 2rem; padding: .2rem .65rem; }
+.hero.month em.due { background: #ffe1d6; color: #8f2d14; }

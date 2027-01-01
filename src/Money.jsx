@@ -32,9 +32,11 @@ export default function Money({ me }) {
     const [m, e, d, mo, ro, du, pe, pd, cl] = await Promise.all([
       supabase.from('members').select('*').eq('mess_id', me.mess_id).order('name'),
       supabase.from('expenses').select('*, expense_shares(member_id)').eq('mess_id', me.mess_id)
-        .gte('spent_on', start).lte('spent_on', end).order('spent_on', { ascending: false }),
+        .gte('spent_on', start).lte('spent_on', end).order('spent_on', { ascending: false })
+        .order('created_at', { ascending: false }),
       supabase.from('deposits').select('*').eq('mess_id', me.mess_id)
-        .gte('paid_on', start).lte('paid_on', end).order('paid_on', { ascending: false }),
+        .gte('paid_on', start).lte('paid_on', end).order('paid_on', { ascending: false })
+        .order('created_at', { ascending: false }),
       supabase.from('months').select('manager_id').eq('mess_id', me.mess_id)
         .eq('month', start).maybeSingle(),
       supabase.rpc('current_turn', { m: me.mess_id, duty: 'bazar' }),
@@ -241,12 +243,12 @@ export default function Money({ me }) {
       {isManager && (
         <form key={`e${month}`} onSubmit={addExpense}>
           <h2>{t('Add expense')}</h2>
+          <input name="note" placeholder={t('What was bought?')} />
+          <input name="amount" type="number" min="1" step="0.01" placeholder={t('Amount (₹)')} required />
+          <input name="date" type="date" min={start} max={end} defaultValue={defaultDate} required />
           <select value={kind} onChange={(e) => setKind(e.target.value)}>
             {KINDS.map((k) => <option key={k} value={k}>{t(k)}</option>)}
           </select>
-          <input name="amount" type="number" min="1" step="0.01" placeholder={t('Amount (₹)')} required />
-          <input name="date" type="date" min={start} max={end} defaultValue={defaultDate} required />
-          <input name="note" placeholder={t('What was bought?')} />
           <select name="paid_by">
             <option value="">{t('Paid from mess fund')}</option>
             {current.map((m) => <option key={m.id} value={m.id}>{t('Paid by {name} (own money)', { name: m.name })}</option>)}
@@ -265,11 +267,11 @@ export default function Money({ me }) {
       {!isManager && bazarDays.length > 0 && (
         <form key={`b${month}`} onSubmit={addExpense}>
           <h2>{t('Add your bazar')}</h2>
+          <input name="note" placeholder={t('What was bought?')} />
+          <input name="amount" type="number" min="1" step="0.01" placeholder={t('Amount (₹)')} required />
           <select name="date" defaultValue={bazarDays[0]}>
             {bazarDays.map((d) => <option key={d} value={d}>{niceDate(d)}</option>)}
           </select>
-          <input name="amount" type="number" min="1" step="0.01" placeholder={t('Amount (₹)')} required />
-          <input name="note" placeholder={t('What was bought?')} />
           <select name="paid_by">
             <option value="">{t('Paid from mess fund')}</option>
             <option value={me.id}>{t('Paid from my own money')}</option>
