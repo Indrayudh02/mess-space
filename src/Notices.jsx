@@ -5,7 +5,7 @@ import { ask } from './ui'
 import { indiaDate } from './dates'
 import { locale, t } from './i18n'
 
-const when = (at) => new Date(at).toLocaleString(locale(),
+const when = (at) => new Date(at).toLocaleString(locale,
   { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 
 export default function Notices({ me }) {
