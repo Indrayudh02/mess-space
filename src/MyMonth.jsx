@@ -34,9 +34,6 @@ export default function MyMonth({ row, opening, pending, fund }) {
               state(n('est_paid'), n('fee'), '{x} extra'))}
             {line(t('Meals'), t('{paid} paid, {used} eaten', { paid: rupees(n('meal_paid')), used: rupees(used) }),
               state(n('meal_paid'), used, '{x} left'))}
-            {(n('other_share') > 0 || n('bills_paid') > 0) && line(t('Bills (cook, electricity, water)'),
-              t('{paid} paid of {fee}', { paid: rupees(n('bills_paid')), fee: rupees(n('other_share')) }),
-              state(n('bills_paid'), n('other_share'), '{x} extra'))}
           </>
         ) : line(t('Your share so far'), t('Meals and bills'),
           state(paid, used + n('other_share'), '{x} left'))}

@@ -5,8 +5,8 @@ import webpush from 'npm:web-push@3.6.7'
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
 const WORDS: Record<string, Record<string, string>> = {
-  en: { lunch: 'Lunch', dinner: 'Dinner', cooking: 'cooking', bazar: 'bazar', garbage: 'garbage', cook: 'cook', maid: 'maid', day: 'whole day' },
-  bn: { lunch: 'দুপুরের খাবার', dinner: 'রাতের খাবার', cooking: 'রান্না', bazar: 'বাজার', garbage: 'আবর্জনা', cook: 'রাঁধুনি', maid: 'কাজের দিদি', day: 'সারাদিন' },
+  en: { lunch: 'Lunch', dinner: 'Dinner', cooking: 'cooking', bazar: 'bazar', garbage: 'garbage', cook: 'cook', maid: 'maid', day: 'whole day', rent: 'Rent', wifi: 'Wi-Fi', electricity: 'Electricity', water: 'Water' },
+  bn: { lunch: 'দুপুরের খাবার', dinner: 'রাতের খাবার', cooking: 'রান্না', bazar: 'বাজার', garbage: 'আবর্জনা', cook: 'রাঁধুনি', maid: 'কাজের দিদি', day: 'সারাদিন', rent: 'ভাড়া', wifi: 'ওয়াই-ফাই', electricity: 'বিদ্যুৎ', water: 'জল' },
 }
 
 const TEXT: Record<string, Record<string, (a: string, b: string) => string>> = {
@@ -24,6 +24,7 @@ const TEXT: Record<string, Record<string, (a: string, b: string) => string>> = {
     sub: (a) => `A subscription payment of ₹${a} is waiting for you`,
     sub_yes: () => 'Your mess plan is renewed',
     sub_no: () => 'Your plan payment could not be matched',
+    bill: (a, b) => `${a.charAt(0).toUpperCase()}${a.slice(1)} money: ₹${b} is due`,
   },
   bn: {
     cutoff: (a) => `${a}: কাট-অফের আর এক ঘণ্টাও বাকি নেই`,
@@ -39,6 +40,7 @@ const TEXT: Record<string, Record<string, (a: string, b: string) => string>> = {
     sub: (a) => `₹${a} সাবস্ক্রিপশন পেমেন্ট আপনার অপেক্ষায়`,
     sub_yes: () => 'আপনার মেসের প্ল্যান রিনিউ হয়েছে',
     sub_no: () => 'আপনার প্ল্যানের পেমেন্ট মেলানো যায়নি',
+    bill: (a, b) => `${a}: ₹${b} বাকি`,
   },
 }
 

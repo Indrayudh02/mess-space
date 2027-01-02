@@ -3,45 +3,59 @@ import { Smartphone, Copy } from 'lucide-react'
 import { supabase } from './supabase'
 import { range, rupees, thisMonth } from './money'
 import { UPI_ID, upiLink, onPhone } from './upi'
+import { ACCOUNTS, OWN, byItem } from './bills'
 import { t } from './i18n'
 
-// pay the mess from a UPI app; the manager says which UPI ID receives it
-export default function UpiPay({ me, isManager }) {
+// Pay from a UPI app. Rent and the other collected bills go to their own collector,
+// everything else to the mess UPI ID that the manager set.
+export default function UpiPay({ me, isManager, account }) {
   const [saved, setSaved] = useState(null)
   const [id, setId] = useState(null)
   const [name, setName] = useState(null)
   const [editing, setEditing] = useState(false)
   const [amount, setAmount] = useState('')
-  const [dues, setDues] = useState([])
+  const [qr, setQr] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const own = !!me.messes.rules && OWN.includes(account)
 
   useEffect(() => {
     const args = { m: me.mess_id, mon: range(thisMonth())[0] }
     Promise.all([
       supabase.from('messes').select('upi_id, upi_name').eq('id', me.mess_id).single(),
+      supabase.from('bill_items').select('*').eq('mess_id', me.mess_id),
       supabase.rpc('hisab', args),
-      supabase.rpc('opening', args),
-    ]).then(([mess, hisab, opening]) => {
+      supabase.rpc('bill_ledger', args),
+    ]).then(([mess, items, hisab, ledger]) => {
       if (mess.error) return setError(mess.error.message)
-      setSaved(mess.data)
       const r = hisab.data?.find((x) => x.member_id === me.id)
-      if (!r) return
-      const carried = Number(opening.data?.find((x) => x.member_id === me.id)?.amount ?? 0)
-      const total = Math.ceil(-(Number(r.balance) + carried))
-      const list = [
-        r.separate && ['Establishment fee', Math.ceil(r.fee - r.est_paid)],
-        r.separate && ['Meals', Math.ceil(Number(r.meal_cost) + Number(r.guest_cost) - r.meal_paid)],
-        r.separate && ['Bills', Math.ceil(r.other_share - r.bills_paid)],
-        ['Total due', total],
-      ].filter((x) => x && x[1] > 0)
-      setDues(list)
+      const dues = Object.fromEntries((ledger.data ?? []).filter((x) => x.member_id === me.id).map((x) => [x.item, Number(x.due)]))
+      if (r?.separate) {
+        dues.establishment = r.fee - r.est_paid
+        dues.meal = Number(r.meal_cost) + Number(r.guest_cost) - r.meal_paid
+      }
+      setSaved({ mess: mess.data, items: byItem(items.data), dues })
     })
   }, [me])
 
+  useEffect(() => { setAmount(''); setMessage('') }, [account])
+
+  const target = saved && (own ? saved.items[account] : saved.mess)
+  const note = `${me.messes.name} - ${me.name} - ${ACCOUNTS[account] ?? ''}`
+  const link = target?.upi_id ? upiLink(target.upi_id, target.upi_name, Number(amount), note) : ''
+
+  useEffect(() => {
+    setQr('')
+    if (!own || !link) return
+    let stale = false
+    import('qrcode').then((q) => (q.default ?? q).toDataURL(link, { margin: 1, width: 480 }))
+      .then((url) => { if (!stale) setQr(url) }, () => {})
+    return () => { stale = true }
+  }, [own, link])
+
   // what is being typed wins over what is saved, so a refresh cannot wipe it
-  const typedId = id ?? saved?.upi_id ?? ''
-  const typedName = name ?? saved?.upi_name ?? ''
+  const typedId = id ?? saved?.mess.upi_id ?? ''
+  const typedName = name ?? saved?.mess.upi_name ?? ''
 
   async function save(e) {
     e.preventDefault()
@@ -49,7 +63,7 @@ export default function UpiPay({ me, isManager }) {
     if (next.upi_id && !UPI_ID.test(next.upi_id)) return setError(t('That does not look like a UPI ID'))
     const res = await supabase.from('messes').update(next).eq('id', me.mess_id).select('id')
     if (res.error || !res.data.length) return setError(res.error?.message ?? t('Not allowed to change this'))
-    setSaved(next)
+    setSaved({ ...saved, mess: next })
     setError('')
     setEditing(false)
     setId(null)
@@ -57,42 +71,41 @@ export default function UpiPay({ me, isManager }) {
   }
 
   async function copy() {
-    await navigator.clipboard.writeText(saved.upi_id)
+    await navigator.clipboard.writeText(target.upi_id)
     setMessage(t('UPI ID copied'))
   }
 
   if (!saved) return error ? <p className="error">{error}</p> : null
-  if (!saved.upi_id && !isManager) return null
+  if (!target?.upi_id && !own && !isManager) return null
+  const due = Math.ceil(saved.dues[account] ?? 0)
 
   return (
     <article>
       <h2>{t('Pay with a UPI app')}</h2>
       {error && <p className="error">{error}</p>}
-      {saved.upi_id && (
+      {own && !target?.upi_id && <p className="muted">{t('The collector has not added a UPI ID yet.')}</p>}
+      {target?.upi_id && (
         <>
-          {dues.length > 0 && (
+          {due > 0 && (
             <div className="chips">
-              {dues.map(([label, value]) => (
-                <button type="button" key={label} className={Number(amount) === value ? 'on' : ''}
-                  onClick={() => setAmount(String(value))}>{t(label)} {rupees(value)}</button>
-              ))}
+              <button type="button" className={Number(amount) === due ? 'on' : ''}
+                onClick={() => setAmount(String(due))}>{t('Due')} {rupees(due)}</button>
             </div>
           )}
           <input type="number" min="1" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)}
             placeholder={t('Amount (₹)')} aria-label={t('Amount (₹)')} />
           {!onPhone ? <p className="muted">{t('Open the app on your phone to pay from a UPI app.')}</p>
             : Number(amount) > 0 ? (
-              <a className="paylink" href={upiLink(saved.upi_id, saved.upi_name, amount, `${me.messes.name} - ${me.name}`)}>
-                <Smartphone size={18} /> {t('Pay {x}', { x: rupees(Number(amount)) })}
-              </a>
+              <a className="paylink" href={link}><Smartphone size={18} /> {t('Pay {x}', { x: rupees(Number(amount)) })}</a>
             ) : <p className="muted">{t('Enter an amount to pay.')}</p>}
-          <p><small>{saved.upi_name ? `${saved.upi_name} · ` : ''}{saved.upi_id}</small></p>
+          {qr && <img className="qr" src={qr} alt={t('Payment QR')} />}
+          <p><small>{target.upi_name ? `${target.upi_name} · ` : ''}{target.upi_id}</small></p>
           <button type="button" className="link" onClick={copy}><Copy size={14} /> {t('Copy UPI ID')}</button>
           {message && <small role="status"> {message}</small>}
-          <p><small className="muted">{t('After paying, record it below so the manager can approve it.')}</small></p>
+          <p><small className="muted">{t('After paying, record it below so it can be approved.')}</small></p>
         </>
       )}
-      {isManager && (editing || !saved.upi_id ? (
+      {!own && isManager && (editing || !saved.mess.upi_id ? (
         <form onSubmit={save}>
           <input value={typedId} onChange={(e) => setId(e.target.value)} placeholder={t('UPI ID that receives the money')}
             aria-label={t('UPI ID that receives the money')} autoCapitalize="none" spellCheck={false} />

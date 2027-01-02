@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Share2, FileDown, Lock, MessageCircle, ChevronDown } from 'lucide-react'
 import { supabase } from './supabase'
 import { range, rupees, thisMonth } from './money'
@@ -9,6 +9,7 @@ import CountUp from './CountUp.jsx'
 import { summary, downloadPdf, monthName } from './report'
 import MonthPicker from './MonthPicker.jsx'
 import Wrapped from './Wrapped.jsx'
+import { ITEMS } from './bills'
 
 const initials = (full) => full.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
 
@@ -22,7 +23,7 @@ function charges(r) {
     Number(r.guest_meals) > 0 && [t('{n} guest meals', { n: r.guest_meals }), r.guest_cost],
     r.separate && [t('Establishment fee'), r.fee],
     r.separate && back !== 0 && [back > 0 ? t('Leftover back') : t('Establishment shortfall'), -back],
-    [r.separate ? t('Share of bills') : t('Other costs'), r.other_share],
+    !r.separate && [t('Other costs'), r.other_share],
     r.opening < 0 && [t('Carried due'), -r.opening],
   ].filter(Boolean)
 }
@@ -30,10 +31,30 @@ function charges(r) {
 function payments(r) {
   return [
     ...(r.separate
-      ? [[t('Gave for meals'), r.meal_paid], [t('Gave for establishment'), r.est_paid], [t('Gave for bills'), r.bills_paid]]
+      ? [[t('Gave for meals'), r.meal_paid], [t('Gave for establishment'), r.est_paid]]
       : [[t('Gave'), r.paid]]),
     r.opening > 0 && [t('Carried extra'), r.opening],
   ].filter(Boolean)
+}
+
+// rent and the rest, each under its own name: paid out of what is to be paid
+function OtherBills({ rows }) {
+  const shown = Object.keys(ITEMS).map((item) => rows.find((x) => x.item === item))
+    .filter((x) => x && [x.charged, x.carried, x.paid].some((v) => Number(v) !== 0))
+  if (shown.length === 0) return null
+  return (
+    <>
+      <h3>{t('Other bills (paid of total)')}</h3>
+      <dl>
+        {shown.map((x) => (
+          <Fragment key={x.item}>
+            <dt>{t(ITEMS[x.item])}</dt>
+            <dd className={Number(x.due) >= 1 ? 'error' : 'good'}>{rupees(Number(x.paid))} / {rupees(Number(x.charged) + Number(x.carried))}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </>
+  )
 }
 
 export default function Hisab({ me }) {
@@ -51,10 +72,11 @@ export default function Hisab({ me }) {
       supabase.rpc('hisab', args), supabase.rpc('opening', args),
       supabase.from('closed_months').select('closed_at').eq('mess_id', me.mess_id).eq('month', args.mon),
       supabase.from('months').select('manager_id').eq('mess_id', me.mess_id).eq('month', args.mon),
-    ]).then(([h, o, c, mo]) => {
+      supabase.rpc('bill_ledger', args),
+    ]).then(([h, o, c, mo, b]) => {
       if (stale) return
       const before = Object.fromEntries((o.data ?? []).map((x) => [x.member_id, Number(x.amount)]))
-      setResult({ month, error: h.error || o.error, closed: c.data?.[0],
+      setResult({ month, error: h.error || o.error || b.error, closed: c.data?.[0], bills: b.data ?? [],
         isManager: me.is_admin || mo.data?.[0]?.manager_id === me.id,
         data: h.data?.map((r) => {
           const opening = before[r.member_id] ?? 0
@@ -149,6 +171,7 @@ export default function Hisab({ me }) {
       {rows?.length > 0 && (
         <article className="people">
           <h2>{t('Everyone')}</h2>
+          {rows[0].separate && <small className="muted">{t('The amounts here are meals and establishment. Tap a name for rent and other bills.')}</small>}
           {rows.map((r) => (
             <details key={r.member_id}>
               <summary>
@@ -164,6 +187,7 @@ export default function Hisab({ me }) {
                 <dl>{charges(r).map(([label, value]) => <Line key={label} label={label} value={value} />)}</dl>
                 <h3>{t('Paid')}</h3>
                 <dl>{payments(r).map(([label, value]) => <Line key={label} label={label} value={value} />)}</dl>
+                <OtherBills rows={current.bills.filter((x) => x.member_id === r.member_id)} />
               </div>
             </details>
           ))}

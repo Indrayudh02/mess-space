@@ -198,7 +198,7 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .7rem; b
 
 .hero.month ul { list-style: none; margin: .6rem 0; padding: 0; width: 100%; }
 .hero.month li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .55rem 0; border: 0; border-top: 1px solid rgb(255 255 255 / .18); }
-.hero.month li b, .hero.month li small { display: block; } .hero.month li small { opacity: .8; }
+.hero.month li b, .hero.month li small { display: block; } .hero.month li small { color: #d5e4d0; }
 .hero.month em { font-style: normal; font-weight: 600; white-space: nowrap; font-size: .85rem; background: rgb(255 255 255 / .15); border-radius: 2rem; padding: .2rem .65rem; }
 .hero.month em.due { background: #ffe1d6; color: #8f2d14; }
 
@@ -207,3 +207,14 @@ section .chips button { width: auto; margin: 0; padding: .4rem .8rem; border-rad
 section .chips button.on { background: var(--dark); color: #fff; }
 .chips ~ input { width: 100%; box-sizing: border-box; }
 .paylink { display: flex; justify-content: center; align-items: center; gap: .5rem; padding: .85rem; border-radius: .8rem; background: var(--dark); color: #fff; font-weight: 600; text-decoration: none; margin-top: .5rem; }
+
+.hero.month li small { color: #d5e4d0; font-size: .8rem; }
+.hero .herolink { background: rgb(255 255 255 / .15); color: #fff; width: 100%; margin: .2rem 0 0; }
+.billitem ul { list-style: none; margin: 0; padding: 0; }
+.billitem li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .5rem 0; border: 0; border-top: 1px solid var(--soft); }
+.billitem li b, .billitem li small { display: block; } .billitem li small { color: var(--muted); font-size: .8rem; }
+.billitem li em { font-style: normal; font-weight: 600; font-size: .85rem; white-space: nowrap; border-radius: 2rem; padding: .2rem .65rem; background: var(--soft); color: var(--dark); }
+.billitem li em.due { background: #ffe1d6; color: #8f2d14; }
+.billitem > details { border-top: 1px solid var(--soft); padding-top: .5rem; } .billitem summary { font-weight: 600; color: var(--dark); }
+.billitem h3 { font-size: .9rem; margin: 1rem 0 .4rem; }
+.billitem .split { display: flex; justify-content: space-between; align-items: center; gap: .5rem; } .billitem .split small { color: var(--muted); }

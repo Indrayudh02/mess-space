@@ -20,8 +20,7 @@ export default function HisabRules({ me, reload }) {
     setMessage('')
     const f = new FormData(e.target)
     const next = separate ? {
-      from: `${f.get('from')}-01`, fee: Number(f.get('fee')), salary: Number(f.get('salary') || 0),
-      guest: f.get('guest'), leftover: f.get('leftover'),
+      from: `${f.get('from')}-01`, fee: Number(f.get('fee')), guest: f.get('guest'), leftover: f.get('leftover'),
     } : null
     const { data, error } = await supabase.from('messes').update({ rules: next }).eq('id', me.mess_id).select()
     setError(error ? error.message : data.length ? '' : t('Only the admin can change settings'))
@@ -47,9 +46,7 @@ export default function HisabRules({ me, reload }) {
           </label>
           <label>{t('Establishment fee per person each month (₹)')}
             <input name="fee" type="number" min="0" step="0.01" defaultValue={rules?.fee ?? 1250} required /></label>
-          <label>{t("Cook's monthly salary (₹)")}
-            <input name="salary" type="number" min="0" step="0.01" defaultValue={rules?.salary || ''} /></label>
-          <small>{t('The salary is added automatically each month and split equally.')}</small>
+          <small>{t('Rent, Wi-Fi, cook salary, electricity and water are set up under More, Rent and other bills.')}</small>
           <label>{t('Guest meal money')}
             <select name="guest" defaultValue={rules?.guest ?? 'establishment'}>
               <option value="establishment">{t('Joins the establishment leftover')}</option>

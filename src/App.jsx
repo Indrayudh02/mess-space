@@ -21,10 +21,11 @@ import Notify from './Notify.jsx'
 import Home from './Home.jsx'
 import Notices from './Notices.jsx'
 import Plan from './Plan.jsx'
+import Bills from './Bills.jsx'
 import { House, Utensils, ClipboardList, Wallet, Menu, ChevronLeft } from 'lucide-react'
 import { t } from './i18n'
 
-const TABS = { Home, Notices, Meals, Duties, Money, Hisab, Members, Settings, Info, Plan }
+const TABS = { Home, Notices, Meals, Duties, Money, Hisab, Members, Settings, Info, Plan, Bills }
 const BAR = [['Home', House], ['Meals', Utensils], ['Duties', ClipboardList], ['Money', Wallet], ['More', Menu]]
 
 export default function App() {
@@ -119,7 +120,7 @@ function Shell({ userId }) {
     window.scrollTo(0, 0)
   }
   const initials = me.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
-  const active = ['Notices', 'Hisab', 'Members', 'Settings', 'Info', 'Plan'].includes(tab) ? 'More' : tab
+  const active = ['Notices', 'Hisab', 'Members', 'Settings', 'Info', 'Plan', 'Bills'].includes(tab) ? 'More' : tab
 
   return (
     <>
@@ -142,6 +143,7 @@ function Shell({ userId }) {
           <h1>{t('More')}</h1>
           <p className="muted">{t('Signed in as')} {email}</p>
           <button className="item" onClick={() => go('Notices')}>{t('Notice board')}</button>
+          <button className="item" onClick={() => go('Bills')}>{t('Rent and other bills')}</button>
           <button className="item" onClick={() => go('Hisab')}>{t('Monthly hisab')}</button>
           <button className="item" onClick={() => go('Members')}>{t('Members')}</button>
           <button className="item" onClick={() => go('Plan')}>{t('Subscription')}</button>

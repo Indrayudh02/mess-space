@@ -6,6 +6,8 @@ import { indiaDate, isPast } from './dates'
 import { range, rupees, thisMonth } from './money'
 import { t } from './i18n'
 import MyMonth from './MyMonth.jsx'
+import BillsCard from './BillsCard.jsx'
+import { NOT_FUND } from './bills'
 import Plate from './Plate.jsx'
 import { useLate } from './LateRequests.jsx'
 
@@ -48,18 +50,19 @@ export default function Home({ me, go }) {
         .gte('spent_on', since).lte('spent_on', end).order('spent_on', { ascending: false })
         .order('created_at', { ascending: false }),
       supabase.from('deposits').select('amount').eq('mess_id', me.mess_id).eq('approved', true)
-        .gte('paid_on', since).lte('paid_on', end),
+        .gte('paid_on', since).lte('paid_on', end).not('account', 'in', NOT_FUND),
       supabase.from('members').select('id, name, joined_on, left_on').eq('mess_id', me.mess_id),
       supabase.from('meals').select('member_id, slot, is_on, guests').eq('mess_id', me.mess_id).eq('meal_date', today),
       supabase.from('daily_menu').select('slot, dish').eq('mess_id', me.mess_id).eq('meal_date', today),
       supabase.from('notices').select('id, body, member_id').eq('mess_id', me.mess_id).order('created_at', { ascending: false }).limit(2),
-      supabase.from('deposits').select('amount').eq('member_id', me.id).eq('approved', false)
+      supabase.from('deposits').select('amount, account').eq('member_id', me.id).eq('approved', false)
         .gte('paid_on', start).lte('paid_on', end),
+      supabase.rpc('bill_ledger', args),
       ...DUTIES.map(([duty]) => supabase.rpc('current_turn', { m: me.mess_id, duty })),
     ])
     const failed = q.find((r) => r.error)
     if (failed) return setError(failed.error.message)
-    const [meals, hisab, opening, expenses, deposits, members, everyone, menu, notices, waiting, ...turns] = q.map((r) => r.data)
+    const [meals, hisab, opening, expenses, deposits, members, everyone, menu, notices, waiting, ledger, ...turns] = q.map((r) => r.data)
     const total = (list) => list.reduce((n, x) => n + Number(x.amount), 0)
     const mine = (list, key) => Number(list.find((r) => r.member_id === me.id)?.[key] ?? 0)
     setData({
@@ -73,7 +76,8 @@ export default function Home({ me, go }) {
         }, 0)])),
       row: hisab.find((r) => r.member_id === me.id),
       opening: mine(opening, 'amount'),
-      pending: total(waiting),
+      pending: total(waiting.filter((x) => !['rent', 'wifi', 'cook', 'electricity'].includes(x.account))),
+      bills: ledger.filter((r) => r.member_id === me.id),
       fund: total(deposits) - total(expenses.filter((x) => x.approved && !x.paid_by)),
       recent: expenses.filter((x) => x.approved).slice(0, 3),
     })
@@ -93,12 +97,12 @@ export default function Home({ me, go }) {
   }
 
   if (!data) return error ? <p className="error">{error}</p> : <p>{t('Loading…')}</p>
-  const { meals, members, turns, row, opening, pending, fund, recent, menu, notices, plates } = data
+  const { meals, members, turns, row, opening, pending, bills, fund, recent, menu, notices, plates } = data
   const [hello, line] = greeting()
 
   return (
     <section>
-      <h1>{hello}, {me.name.split(' ')[0]}!</h1>
+      <h1>{hello}{hello.endsWith('?') ? '' : ','} {me.name.split(' ')[0]}!</h1>
       <p className="muted">{line}</p>
       {late.manager === me.id && late.rows.some((r) => r.status === 'pending') && (
         <button className="myturn" onClick={() => go('Meals')}>
@@ -111,6 +115,7 @@ export default function Home({ me, go }) {
       {error && <p className="error">{error}</p>}
 
       <MyMonth row={row} opening={opening} pending={pending} fund={fund} />
+      <BillsCard rows={bills} today={today} go={go} />
 
       <h2>{t('Cooking today')}</h2>
       {['lunch', 'dinner'].map((slot) => (

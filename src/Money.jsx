@@ -9,12 +9,12 @@ import History from './History.jsx'
 import { queueBazar } from './offline'
 import { ShoppingBasket, Zap, Droplet, Receipt, Wheat, ChefHat } from 'lucide-react'
 import MonthPicker from './MonthPicker.jsx'
+import { ACCOUNTS, ITEMS, OWN, NOT_FUND, byItem, isOn } from './bills'
 import { t } from './i18n'
 
 const KINDS = ['bazar', 'establishment', 'water', 'electricity', 'salary', 'other']
-const ACCOUNTS = { meal: 'Meal money', establishment: 'Establishment fee', bills: 'Bills (cook, electricity, water)' }
 // which account an expense comes out of when they are kept separately
-const accountOf = (kind) => (kind === 'bazar' ? 'meal' : ['establishment', 'other'].includes(kind) ? 'establishment' : 'bills')
+const accountOf = (kind) => ({ bazar: 'meal', water: 'water', salary: 'cook', electricity: 'electricity' })[kind] ?? 'establishment'
 const ICONS = { bazar: ShoppingBasket, electricity: Zap, water: Droplet, establishment: Wheat, salary: ChefHat, other: Receipt }
 
 export default function Money({ me }) {
@@ -25,12 +25,13 @@ export default function Money({ me }) {
   const [busy, setBusy] = useState(false)
   const [view, setView] = useState('Expenses')
   const [adding, setAdding] = useState(false)
+  const [account, setAccount] = useState('meal')
   const [start, end] = range(month)
 
   const load = useCallback(async () => {
     const from = me.messes.carry_from
     const since = from && start >= from ? from : start
-    const [m, e, d, mo, ro, du, pe, pd, cl] = await Promise.all([
+    const [m, e, d, mo, ro, du, pe, pd, cl, bi] = await Promise.all([
       supabase.from('members').select('*').eq('mess_id', me.mess_id).order('name'),
       supabase.from('expenses').select('*, expense_shares(member_id)').eq('mess_id', me.mess_id)
         .gte('spent_on', start).lte('spent_on', end).order('spent_on', { ascending: false })
@@ -46,16 +47,17 @@ export default function Money({ me }) {
       supabase.from('expenses').select('amount').eq('mess_id', me.mess_id).eq('approved', true).is('paid_by', null)
         .gte('spent_on', since).lt('spent_on', start),
       supabase.from('deposits').select('amount').eq('mess_id', me.mess_id).eq('approved', true)
-        .gte('paid_on', since).lt('paid_on', start),
+        .gte('paid_on', since).lt('paid_on', start).not('account', 'in', NOT_FUND),
       supabase.from('closed_months').select('month').eq('mess_id', me.mess_id).eq('month', start),
+      supabase.from('bill_items').select('*').eq('mess_id', me.mess_id),
     ])
-    const failed = m.error || e.error || d.error || mo.error || ro.error || du.error || pe.error || pd.error || cl.error
+    const failed = m.error || e.error || d.error || mo.error || ro.error || du.error || pe.error || pd.error || cl.error || bi.error
     if (failed) return setError(failed.message)
     const today = indiaDate()
     const myDays = today.startsWith(month) && (ro.data === me.id || du.data.length > 0) ? [today] : []
     const total = (list) => list.reduce((n, x) => n + Number(x.amount), 0)
     setData({ carried: total(pd.data) - total(pe.data), start, members: m.data, expenses: e.data, deposits: d.data,
-      bazarDays: cl.data.length ? [] : myDays, closed: cl.data.length > 0,
+      items: byItem(bi.data), bazarDays: cl.data.length ? [] : myDays, closed: cl.data.length > 0,
       isManager: me.is_admin || mo.data?.manager_id === me.id })
   }, [me, month, start, end])
 
@@ -111,11 +113,12 @@ export default function Money({ me }) {
     e.preventDefault()
     const form = e.target
     const f = new FormData(form)
+    const into = rules ? chosen : 'meal'
     const ok = await run(() => supabase.from('deposits').insert({
       mess_id: me.mess_id,
       member_id: f.get('member') ?? me.id,
       amount: f.get('amount'), paid_on: f.get('date'),
-      txn_ref: f.get('ref') || null, approved: data.isManager, account: f.get('account') ?? 'meal',
+      txn_ref: f.get('ref') || null, approved: canApprove(into), account: into,
     }))
     if (ok) { form.reset(); setAdding(false) }
   }
@@ -127,17 +130,23 @@ export default function Money({ me }) {
   const picker = <MonthPicker month={month} onChange={(m) => { setData(null); setMonth(m) }} />
   if (!data || data.start !== start) return <section>{picker}{error ? <p className="error">{error}</p> : <p>{t('Loading…')}</p>}</section>
 
-  const { members, expenses, deposits, isManager, bazarDays, carried, closed } = data
+  const { members, expenses, deposits, isManager, bazarDays, carried, closed, items } = data
   const name = (id) => members.find((m) => m.id === id)?.name ?? t('Unknown')
   const current = members.filter((m) => m.joined_on <= end && (!m.left_on || m.left_on >= start))
   const sum = (list) => list.reduce((n, x) => n + Number(x.amount), 0)
-  const fund = carried + sum(deposits.filter((d) => d.approved)) - sum(expenses.filter((x) => x.approved && !x.paid_by))
+  const fund = carried + sum(deposits.filter((d) => d.approved && !OWN.includes(d.account))) - sum(expenses.filter((x) => x.approved && !x.paid_by))
   const rules = rulesFor(me.messes, month)
-  const accounts = rules && Object.keys(ACCOUNTS).map((key) => ({
+  const accounts = rules && ['meal', 'establishment', 'water'].map((key) => ({
     key,
     got: sum(deposits.filter((d) => d.approved && d.account === key)),
     spent: sum(expenses.filter((x) => x.approved && !x.paid_by && accountOf(x.kind) === key)),
   }))
+  // rent and the other collected bills are approved by their collector, the rest by the manager
+  const canApprove = (key) => (rules && OWN.includes(key) ? me.is_admin || items[key]?.collector_id === me.id : isManager)
+  const payable = ['meal', 'establishment', ...Object.keys(ITEMS).filter((key) => isOn(items, key))]
+  const recordable = rules ? payable.filter(canApprove) : isManager ? ['meal'] : []
+  const choices = view === 'Deposits' ? recordable : payable
+  const chosen = choices.includes(account) ? account : choices[0] ?? 'meal'
   const today = indiaDate()
   const defaultDate = today.startsWith(month) ? today : end
 
@@ -172,7 +181,7 @@ export default function Money({ me }) {
     title: name(d.member_id), sub: [rules && t(ACCOUNTS[d.account]), d.approved ? t('Received') : t('Waiting for approval')].filter(Boolean).join(' · '),
     tag: d.approved ? '' : t('Pending'),
     details: [d.txn_ref ? t('Transaction ID: {id}', { id: d.txn_ref }) : t('No transaction ID')],
-    actions: isManager && !closed && (
+    actions: canApprove(d.account) && !closed && (
       <>
         <button className="danger" disabled={busy} onClick={() => remove('deposits', d.id)}>{t('Delete')}</button>
         {!d.approved && (
@@ -183,25 +192,26 @@ export default function Money({ me }) {
     ),
   }))
   const canAddExpense = !closed && (isManager || bazarDays.length > 0)
+  const accountPicker = (
+    <label>{t('This money is for')}
+      <select value={chosen} onChange={(e) => setAccount(e.target.value)}>
+        {choices.map((key) => <option key={key} value={key}>{t(ACCOUNTS[key])}</option>)}
+      </select>
+    </label>
+  )
   const depositForm = (
       <form key={`d${month}`} onSubmit={addDeposit}>
         <h2>{view === 'Deposits' ? t('Record money received') : t("I've paid")}</h2>
-        {isManager && view === 'Deposits' && (
+        {view === 'Deposits' && (
           <select name="member" defaultValue={me.id}>
             {current.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         )}
-        {rules && (
-          <label>{t('This money is for')}
-            <select name="account">
-              {Object.entries(ACCOUNTS).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
-            </select>
-          </label>
-        )}
+        {rules && view === 'Deposits' && accountPicker}
         <input name="amount" type="number" min="1" step="0.01" placeholder={t('Amount (₹)')} required />
         <input name="date" type="date" min={start} max={end} defaultValue={defaultDate} required />
         <input name="ref" placeholder={t('UPI transaction ID (optional)')} />
-        <button disabled={busy}>{view === 'Deposits' ? t('Add deposit') : isManager ? t('Add my payment') : t('Send for approval')}</button>
+        <button disabled={busy}>{view === 'Deposits' ? t('Add deposit') : canApprove(rules ? chosen : 'meal') ? t('Add my payment') : t('Send for approval')}</button>
       </form>
   )
   const addButton = (label) => (
@@ -248,7 +258,7 @@ export default function Money({ me }) {
           <input name="amount" type="number" min="1" step="0.01" placeholder={t('Amount (₹)')} required />
           <input name="date" type="date" min={start} max={end} defaultValue={defaultDate} required />
           <select value={kind} onChange={(e) => setKind(e.target.value)}>
-            {KINDS.map((k) => <option key={k} value={k}>{t(k)}</option>)}
+            {KINDS.filter((k) => !rules || (k !== 'electricity' && k !== 'salary')).map((k) => <option key={k} value={k}>{t(k)}</option>)}
           </select>
           <select name="paid_by">
             <option value="">{t('Paid from mess fund')}</option>
@@ -290,8 +300,8 @@ export default function Money({ me }) {
 
       {view === 'Deposits' && (
         <>
-          {isManager && !closed && addButton(t('Record money received'))}
-          {isManager && !closed && adding && depositForm}
+          {recordable.length > 0 && !closed && addButton(t('Record money received'))}
+          {recordable.length > 0 && !closed && adding && depositForm}
       <h2>{t('Deposits')}</h2>
       <History items={depositItems} empty={t('No deposits this month.')} />
         </>
@@ -299,8 +309,9 @@ export default function Money({ me }) {
 
       {view === 'Pay' && (
         <>
-          <UpiPay me={me} isManager={isManager} />
-          <PayQr me={me} isManager={isManager} />
+          {rules && <article>{accountPicker}</article>}
+          <UpiPay me={me} isManager={isManager} account={rules ? chosen : 'meal'} />
+          {!(rules && OWN.includes(chosen)) && <PayQr me={me} isManager={isManager} />}
           {!closed && depositForm}
         </>
       )}
