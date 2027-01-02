@@ -12,7 +12,7 @@ export default function Away({ me, onChange }) {
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('away').select('*, members(name)')
-      .eq('mess_id', me.mess_id).gte('to_date', today).order('from_date')
+      .eq('mess_id', me.mess_id).gte('to_date', today).is('back_at', null).order('from_date')
     if (error) setError(error.message)
     else setList(data)
   }, [me, today])
@@ -33,8 +33,12 @@ export default function Away({ me, onChange }) {
     e.preventDefault()
     const form = e.target
     const f = new FormData(form)
+    if (f.get('to') === f.get('from') && f.get('fromMeal') === 'dinner' && f.get('toMeal') === 'lunch') {
+      return setError(t('The last meal must come after the first one'))
+    }
     const ok = await run('set_away',
-      { m: me.mess_id, first_day: f.get('from'), last_day: f.get('to') })
+      { m: me.mess_id, first_day: f.get('from'), last_day: f.get('to'),
+        first_slot: f.get('fromMeal'), last_slot: f.get('toMeal') })
     if (ok) form.reset()
   }
 
@@ -44,13 +48,21 @@ export default function Away({ me, onChange }) {
       <small>{t('Turns your meals off and skips your duty turns. Meals already past cut-off stay.')}</small>
       {error && <p className="error">{error}</p>}
       <form onSubmit={submit}>
-        <label>{t('From')} <input name="from" type="date" min={today} defaultValue={today} required /></label>
-        <label>{t('To (last day away)')} <input name="to" type="date" min={today} defaultValue={today} required /></label>
+        {[['from', 'First meal you will miss', 'lunch'], ['to', 'Last meal you will miss', 'dinner']].map(([key, label, meal]) => (
+          <fieldset key={key} className="awayend">
+            <legend>{t(label)}</legend>
+            <input name={key} type="date" min={today} defaultValue={today} required aria-label={t(label)} />
+            <select name={`${key}Meal`} defaultValue={meal} aria-label={t('Meal')}>
+              <option value="lunch">{t('Lunch')}</option>
+              <option value="dinner">{t('Dinner')}</option>
+            </select>
+          </fieldset>
+        ))}
         <button disabled={busy}>{t('Mark me away')}</button>
       </form>
       {list.map((a) => (
         <div className="row" key={a.id}>
-          <span>{a.members.name}: {niceDate(a.from_date)} – {niceDate(a.to_date)}</span>
+          <span>{a.members.name}: {niceDate(a.from_date)} {t(a.from_slot === 'dinner' ? 'Dinner' : 'Lunch')} – {niceDate(a.to_date)} {t(a.to_slot === 'dinner' ? 'Dinner' : 'Lunch')}</span>
           {a.member_id === me.id && (
             <button disabled={busy} onClick={() => run('end_away', { away_id: a.id })}>{t("I'm back")}</button>
           )}

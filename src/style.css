@@ -218,3 +218,6 @@ section .chips button.on { background: var(--dark); color: #fff; }
 .billitem > details { border-top: 1px solid var(--soft); padding-top: .5rem; } .billitem summary { font-weight: 600; color: var(--dark); }
 .billitem h3 { font-size: .9rem; margin: 1rem 0 .4rem; }
 .billitem .split { display: flex; justify-content: space-between; align-items: center; gap: .5rem; } .billitem .split small { color: var(--muted); }
+.awayend { display: flex; gap: .5rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+.awayend legend { padding: 0; margin-bottom: .2rem; }
+.awayend input { flex: 1; min-width: 0; } .awayend select { width: auto; }

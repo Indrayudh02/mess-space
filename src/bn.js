@@ -499,4 +499,8 @@ export default {
   "Rent, Wi-Fi, cook salary, electricity and water are set up under More, Rent and other bills.": "ভাড়া, ওয়াই-ফাই, রাঁধুনির বেতন, বিদ্যুৎ ও জল — More থেকে “ভাড়া ও অন্যান্য বিল”-এ সেট করুন।",
   "Only the admin or the collector can change this": "শুধু অ্যাডমিন বা যিনি তোলেন তিনি বদলাতে পারেন",
   "Enter the amount": "টাকার অঙ্ক লিখুন",
+  "First meal you will miss": "প্রথম যে মিল খাবেন না",
+  "Last meal you will miss": "শেষ যে মিল খাবেন না",
+  "Meal": "মিল",
+  "The last meal must come after the first one": "শেষ মিলটি প্রথম মিলের পরে হতে হবে",
 }
